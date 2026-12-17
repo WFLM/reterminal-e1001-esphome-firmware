@@ -1,0 +1,78 @@
+RST 1
+HTTP GET /one.png
+RST 1
+DELAY 20
+RST 0
+DELAY 2
+RST 1
+DELAY 20
+C 00
+D 1f
+C 50
+D 10
+D 07
+C 04
+DELAY 100
+BUSY? 0
+C 06
+D 27 x2
+D 18
+D 17
+C e0
+D 02
+C e5
+D 5f
+C 10
+D n=100 fnv=1fc05eb337858375 x48
+D n=100 fnv=890082eb9b375e46 x16
+D n=100 fnv=1fc05eb337858375 x144
+D n=100 fnv=2e57136e5aa3dc34 x8
+D n=100 fnv=1fc05eb337858375 x84
+D n=100 fnv=d439ef34c37a25dd x64
+D n=100 fnv=1fc05eb337858375 x94
+D n=100 fnv=dd6609642ee6cfa5
+D n=100 fnv=065f325e3ce3cb86 x2
+D n=100 fnv=46dac2ace1159b06
+D n=100 fnv=bef0765bd7866799
+D n=100 fnv=73db15e05e0ee9fc
+D n=100 fnv=fa5f114225cf304b
+D n=100 fnv=0dc459401a5c7d56
+D n=100 fnv=6d64d6583acd7c6e
+D n=100 fnv=3c53389d99b6d40f
+D n=100 fnv=83e1ca92b3cd473a
+D n=100 fnv=065f325e3ce3cb86
+D n=100 fnv=28e6f3d094cd913a
+D n=100 fnv=a59ffc9fde94cd1a
+D n=100 fnv=1fc05eb337858375 x8
+C 13
+D n=100 fnv=1fc05eb337858375 x48
+D n=100 fnv=73e7cbb19d88ba4c x16
+D n=100 fnv=1fc05eb337858375 x36
+D n=100 fnv=d439ef34c37a25dd x64
+D n=100 fnv=1fc05eb337858375 x44
+D n=100 fnv=2e57136e5aa3dc34 x8
+D n=100 fnv=74ffee150af9e8ab x16
+D n=100 fnv=1fc05eb337858375 x226
+D n=100 fnv=dd6609642ee6cfa5
+D n=100 fnv=065f325e3ce3cb86 x2
+D n=100 fnv=46dac2ace1159b06
+D n=100 fnv=bef0765bd7866799
+D n=100 fnv=73db15e05e0ee9fc
+D n=100 fnv=fa5f114225cf304b
+D n=100 fnv=0dc459401a5c7d56
+D n=100 fnv=6d64d6583acd7c6e
+D n=100 fnv=3c53389d99b6d40f
+D n=100 fnv=83e1ca92b3cd473a
+D n=100 fnv=065f325e3ce3cb86
+D n=100 fnv=28e6f3d094cd913a
+D n=100 fnv=a59ffc9fde94cd1a
+D n=100 fnv=1fc05eb337858375 x8
+C 12
+DELAY 100
+BUSY? 0
+C 50
+D f7
+C 02
+BUSY? 0
+C 07
+D a5

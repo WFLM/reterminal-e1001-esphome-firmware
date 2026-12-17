@@ -1,0 +1,7 @@
+build/
+**/.esphome/
+**/__pycache__/
+tests/ci/.platformio/
+tests/ci/.cache/
+renderer/.env
+example/secrets.yaml

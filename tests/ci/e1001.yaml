@@ -1,0 +1,34 @@
+# CI build: the package from this checkout, the component from this checkout.
+substitutions:
+  name: e1001-ci
+  component_source: ../../components
+
+esphome:
+  name: ${name}
+
+packages:
+  e1001: !include ../../packages/e1001.yaml
+
+reterminal_e1001:
+  pages:
+    - name: Home
+      url: http://192.0.2.10:5000/1
+    - name: Energy
+      url: http://192.0.2.10:5000/2
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: !secret fallback_ssid
+    password: !secret fallback_password
+
+captive_portal:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption:

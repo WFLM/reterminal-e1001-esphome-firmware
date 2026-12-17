@@ -1,0 +1,31 @@
+# CI config check: an https:// page URL, which must fail validation.
+substitutions:
+  name: e1001-ci
+  component_source: ../../components
+
+esphome:
+  name: ${name}
+
+packages:
+  e1001: !include ../../packages/e1001.yaml
+
+reterminal_e1001:
+  pages:
+    - url: https://192.0.2.10/1
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: !secret fallback_ssid
+    password: !secret fallback_password
+
+captive_portal:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption:

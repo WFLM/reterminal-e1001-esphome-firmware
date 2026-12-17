@@ -1,0 +1,421 @@
+RST 1
+HTTP GET /one.png
+RST 1
+DELAY 20
+RST 0
+DELAY 2
+RST 1
+DELAY 20
+C 00
+D 1f
+C 50
+D 10
+D 07
+C 04
+DELAY 100
+BUSY? 0
+C 06
+D 27 x2
+D 18
+D 17
+C e0
+D 02
+C e5
+D 5f
+C 10
+D n=100 fnv=1fc05eb337858375 x48
+D n=100 fnv=890082eb9b375e46 x16
+D n=100 fnv=1fc05eb337858375 x144
+D n=100 fnv=2e57136e5aa3dc34 x8
+D n=100 fnv=1fc05eb337858375 x84
+D n=100 fnv=d439ef34c37a25dd x64
+D n=100 fnv=1fc05eb337858375 x94
+D n=100 fnv=dd6609642ee6cfa5
+D n=100 fnv=065f325e3ce3cb86 x2
+D n=100 fnv=e375c6e63cbb0453
+D n=100 fnv=4a7562702bf34f64
+D n=100 fnv=ce2535e88cb03227
+D n=100 fnv=e0bbe783a6f10249
+D n=100 fnv=14343f00d25bc3d4
+D n=100 fnv=7ff1bc75efcfb128
+D n=100 fnv=01b7077fdbf7b19f
+D n=100 fnv=83e1ca92b3cd473a
+D n=100 fnv=065f325e3ce3cb86
+D n=100 fnv=28e6f3d094cd913a
+D n=100 fnv=a59ffc9fde94cd1a
+D n=100 fnv=1fc05eb337858375 x8
+C 13
+D n=100 fnv=1fc05eb337858375 x48
+D n=100 fnv=73e7cbb19d88ba4c x16
+D n=100 fnv=1fc05eb337858375 x36
+D n=100 fnv=d439ef34c37a25dd x64
+D n=100 fnv=1fc05eb337858375 x44
+D n=100 fnv=2e57136e5aa3dc34 x8
+D n=100 fnv=74ffee150af9e8ab x16
+D n=100 fnv=1fc05eb337858375 x226
+D n=100 fnv=dd6609642ee6cfa5
+D n=100 fnv=065f325e3ce3cb86 x2
+D n=100 fnv=e375c6e63cbb0453
+D n=100 fnv=4a7562702bf34f64
+D n=100 fnv=ce2535e88cb03227
+D n=100 fnv=e0bbe783a6f10249
+D n=100 fnv=14343f00d25bc3d4
+D n=100 fnv=7ff1bc75efcfb128
+D n=100 fnv=01b7077fdbf7b19f
+D n=100 fnv=83e1ca92b3cd473a
+D n=100 fnv=065f325e3ce3cb86
+D n=100 fnv=28e6f3d094cd913a
+D n=100 fnv=a59ffc9fde94cd1a
+D n=100 fnv=1fc05eb337858375 x8
+C 12
+DELAY 100
+BUSY? 0
+C 50
+D f7
+C 02
+BUSY? 0
+C 07
+D a5
+RST 1
+DELAY 20
+RST 0
+DELAY 2
+RST 1
+DELAY 20
+C 00
+D 1f
+C 50
+D 10
+D 07
+C 04
+DELAY 100
+BUSY? 0
+C 06
+D 27 x2
+D 18
+D 17
+C e0
+D 02
+C e5
+D 5f
+C 10
+D n=100 fnv=1fc05eb337858375 x110
+D n=100 fnv=1e603033d582ad28 x20
+D n=100 fnv=a2bba0db88a9d814 x35
+D n=100 fnv=be7f1c5d4de5d7aa
+D n=100 fnv=97984331253be18a
+D n=100 fnv=0fa4c7e5235c4805
+D n=100 fnv=be2b0f44416fb985
+D n=100 fnv=af62140a14b55220
+D n=100 fnv=7b98a44f157b9bc2
+D n=100 fnv=a8a4fd25fc2c9745
+D n=100 fnv=fd7ef07eaffd544c
+D n=100 fnv=c397f2aa8bd3b8e2
+D n=100 fnv=b90fc49814b9aa5c
+D n=100 fnv=ecdc5c19104ed7ed
+D n=100 fnv=7eb12c58736ef834
+D n=100 fnv=d5b2d271de4ada8d
+D n=100 fnv=ab70072943b50ca5
+D n=100 fnv=b5add165343034e3
+D n=100 fnv=a61b884913bdb722
+D n=100 fnv=b8cf63a253828d63
+D n=100 fnv=2773e5ad00620d47
+D n=100 fnv=d5803c983a2355a9
+D n=100 fnv=390f16a593047101
+D n=100 fnv=4ff6367b96a28a94
+D n=100 fnv=ea166136e3272204
+D n=100 fnv=60d72fcecf0a56cd
+D n=100 fnv=e115123c306e6b4c
+D n=100 fnv=2b68c4f11916e6e6
+D n=100 fnv=5b40d3ac91fb01e2
+D n=100 fnv=fc84451092923939
+D n=100 fnv=abf78d3b669e6ce6
+D n=100 fnv=2389fa8097c67e8e
+D n=100 fnv=9cf23352776f5a10
+D n=100 fnv=4078630997af8281
+D n=100 fnv=07bb9a3ec6d252b0
+D n=100 fnv=93575b5c257ed71c
+D n=100 fnv=5fefc40ac75ae6c5
+D n=100 fnv=0db74a7910608cb2
+D n=100 fnv=16602b493a60c364
+D n=100 fnv=f727503bb2018454
+D n=100 fnv=0a056fbed07b568d
+D n=100 fnv=fa8139a731bb71bc
+D n=100 fnv=b6a79f83746333a7
+D n=100 fnv=97bfe38e299b1846
+D n=100 fnv=6593a7e7590b8239
+D n=100 fnv=c60d2db2f59455f6
+D n=100 fnv=7b1f0a3167e6fb1e
+D n=100 fnv=03c15cb4a7e97c20
+D n=100 fnv=2376b000b80bd601
+D n=100 fnv=ed10928242caed4e
+D n=100 fnv=bf8dae1917a55b82
+D n=100 fnv=62ee9e05c6371a45
+D n=100 fnv=de0a83fb6a362782
+D n=100 fnv=c6763caaf8de9674
+D n=100 fnv=cf7bac406e6654a4
+D n=100 fnv=bb42607e8c9d8a8d
+D n=100 fnv=df4e4385c0321890
+D n=100 fnv=2e096a6c5ecef964
+D n=100 fnv=3090f92458994276
+D n=100 fnv=2835e2bf4d5b17f9
+D n=100 fnv=ab309f9b54199106
+D n=100 fnv=8d2d7052134097ee
+D n=100 fnv=d95032e914f630b0
+D n=100 fnv=5e40c9bc11dbb6d8
+D n=100 fnv=e27da5ffddec56ce
+D n=100 fnv=48558568f6d0d172
+D n=100 fnv=dc2e74cfc4855e85
+D n=100 fnv=410c3825f5d3c6d2
+D n=100 fnv=178652ef90b39952
+D n=100 fnv=7a72ca397bbbb2c1
+D n=100 fnv=da9ed8605c47e2ff
+D n=100 fnv=096f27e87dfb40a6
+D n=100 fnv=3ae455f77aa345d9
+D n=100 fnv=f70c78a2dbfc0ea7
+D n=100 fnv=869ffc70d3ee5549
+D n=100 fnv=9a728ddce6a65236
+D n=100 fnv=dd1d997ff737bd1f
+D n=100 fnv=a327bd4c36be16dd x2
+D n=100 fnv=dd1d997ff737bd1f
+D n=100 fnv=9a728ddce6a65236
+D n=100 fnv=869ffc70d3ee5549
+D n=100 fnv=f70c78a2dbfc0ea7
+D n=100 fnv=3ae455f77aa345d9
+D n=100 fnv=096f27e87dfb40a6
+D n=100 fnv=da9ed8605c47e2ff
+D n=100 fnv=7a72ca397bbbb2c1
+D n=100 fnv=178652ef90b39952
+D n=100 fnv=410c3825f5d3c6d2
+D n=100 fnv=dc2e74cfc4855e85
+D n=100 fnv=48558568f6d0d172
+D n=100 fnv=e27da5ffddec56ce
+D n=100 fnv=5e40c9bc11dbb6d8
+D n=100 fnv=d95032e914f630b0
+D n=100 fnv=8d2d7052134097ee
+D n=100 fnv=ab309f9b54199106
+D n=100 fnv=2835e2bf4d5b17f9
+D n=100 fnv=3090f92458994276
+D n=100 fnv=2e096a6c5ecef964
+D n=100 fnv=df4e4385c0321890
+D n=100 fnv=bb42607e8c9d8a8d
+D n=100 fnv=cf7bac406e6654a4
+D n=100 fnv=c6763caaf8de9674
+D n=100 fnv=de0a83fb6a362782
+D n=100 fnv=62ee9e05c6371a45
+D n=100 fnv=bf8dae1917a55b82
+D n=100 fnv=ed10928242caed4e
+D n=100 fnv=2376b000b80bd601
+D n=100 fnv=03c15cb4a7e97c20
+D n=100 fnv=7b1f0a3167e6fb1e
+D n=100 fnv=c60d2db2f59455f6
+D n=100 fnv=6593a7e7590b8239
+D n=100 fnv=97bfe38e299b1846
+D n=100 fnv=b6a79f83746333a7
+D n=100 fnv=fa8139a731bb71bc
+D n=100 fnv=0a056fbed07b568d
+D n=100 fnv=f727503bb2018454
+D n=100 fnv=16602b493a60c364
+D n=100 fnv=0db74a7910608cb2
+D n=100 fnv=5fefc40ac75ae6c5
+D n=100 fnv=93575b5c257ed71c
+D n=100 fnv=07bb9a3ec6d252b0
+D n=100 fnv=4078630997af8281
+D n=100 fnv=9cf23352776f5a10
+D n=100 fnv=2389fa8097c67e8e
+D n=100 fnv=abf78d3b669e6ce6
+D n=100 fnv=fc84451092923939
+D n=100 fnv=5b40d3ac91fb01e2
+D n=100 fnv=2b68c4f11916e6e6
+D n=100 fnv=e115123c306e6b4c
+D n=100 fnv=60d72fcecf0a56cd
+D n=100 fnv=ea166136e3272204
+D n=100 fnv=4ff6367b96a28a94
+D n=100 fnv=390f16a593047101
+D n=100 fnv=d5803c983a2355a9
+D n=100 fnv=2773e5ad00620d47
+D n=100 fnv=b8cf63a253828d63
+D n=100 fnv=a61b884913bdb722
+D n=100 fnv=b5add165343034e3
+D n=100 fnv=ab70072943b50ca5
+D n=100 fnv=d5b2d271de4ada8d
+D n=100 fnv=7eb12c58736ef834
+D n=100 fnv=ecdc5c19104ed7ed
+D n=100 fnv=b90fc49814b9aa5c
+D n=100 fnv=c397f2aa8bd3b8e2
+D n=100 fnv=fd7ef07eaffd544c
+D n=100 fnv=a8a4fd25fc2c9745
+D n=100 fnv=7b98a44f157b9bc2
+D n=100 fnv=af62140a14b55220
+D n=100 fnv=be2b0f44416fb985
+D n=100 fnv=0fa4c7e5235c4805
+D n=100 fnv=97984331253be18a
+D n=100 fnv=be7f1c5d4de5d7aa
+D n=100 fnv=a2bba0db88a9d814 x35
+D n=100 fnv=1e603033d582ad28 x20
+D n=100 fnv=1fc05eb337858375 x110
+C 13
+D n=100 fnv=1fc05eb337858375 x110
+D n=100 fnv=1e603033d582ad28 x20
+D n=100 fnv=a2bba0db88a9d814 x35
+D n=100 fnv=be7f1c5d4de5d7aa
+D n=100 fnv=97984331253be18a
+D n=100 fnv=0fa4c7e5235c4805
+D n=100 fnv=be2b0f44416fb985
+D n=100 fnv=af62140a14b55220
+D n=100 fnv=7b98a44f157b9bc2
+D n=100 fnv=a8a4fd25fc2c9745
+D n=100 fnv=fd7ef07eaffd544c
+D n=100 fnv=c397f2aa8bd3b8e2
+D n=100 fnv=b90fc49814b9aa5c
+D n=100 fnv=ecdc5c19104ed7ed
+D n=100 fnv=7eb12c58736ef834
+D n=100 fnv=d5b2d271de4ada8d
+D n=100 fnv=ab70072943b50ca5
+D n=100 fnv=b5add165343034e3
+D n=100 fnv=a61b884913bdb722
+D n=100 fnv=b8cf63a253828d63
+D n=100 fnv=2773e5ad00620d47
+D n=100 fnv=d5803c983a2355a9
+D n=100 fnv=390f16a593047101
+D n=100 fnv=4ff6367b96a28a94
+D n=100 fnv=ea166136e3272204
+D n=100 fnv=60d72fcecf0a56cd
+D n=100 fnv=e115123c306e6b4c
+D n=100 fnv=2b68c4f11916e6e6
+D n=100 fnv=5b40d3ac91fb01e2
+D n=100 fnv=fc84451092923939
+D n=100 fnv=abf78d3b669e6ce6
+D n=100 fnv=2389fa8097c67e8e
+D n=100 fnv=9cf23352776f5a10
+D n=100 fnv=4078630997af8281
+D n=100 fnv=07bb9a3ec6d252b0
+D n=100 fnv=93575b5c257ed71c
+D n=100 fnv=5fefc40ac75ae6c5
+D n=100 fnv=0db74a7910608cb2
+D n=100 fnv=16602b493a60c364
+D n=100 fnv=f727503bb2018454
+D n=100 fnv=0a056fbed07b568d
+D n=100 fnv=fa8139a731bb71bc
+D n=100 fnv=b6a79f83746333a7
+D n=100 fnv=97bfe38e299b1846
+D n=100 fnv=6593a7e7590b8239
+D n=100 fnv=c60d2db2f59455f6
+D n=100 fnv=7b1f0a3167e6fb1e
+D n=100 fnv=03c15cb4a7e97c20
+D n=100 fnv=2376b000b80bd601
+D n=100 fnv=ed10928242caed4e
+D n=100 fnv=bf8dae1917a55b82
+D n=100 fnv=62ee9e05c6371a45
+D n=100 fnv=de0a83fb6a362782
+D n=100 fnv=c6763caaf8de9674
+D n=100 fnv=cf7bac406e6654a4
+D n=100 fnv=bb42607e8c9d8a8d
+D n=100 fnv=df4e4385c0321890
+D n=100 fnv=2e096a6c5ecef964
+D n=100 fnv=3090f92458994276
+D n=100 fnv=2835e2bf4d5b17f9
+D n=100 fnv=ab309f9b54199106
+D n=100 fnv=8d2d7052134097ee
+D n=100 fnv=d95032e914f630b0
+D n=100 fnv=5e40c9bc11dbb6d8
+D n=100 fnv=e27da5ffddec56ce
+D n=100 fnv=48558568f6d0d172
+D n=100 fnv=dc2e74cfc4855e85
+D n=100 fnv=410c3825f5d3c6d2
+D n=100 fnv=178652ef90b39952
+D n=100 fnv=7a72ca397bbbb2c1
+D n=100 fnv=da9ed8605c47e2ff
+D n=100 fnv=096f27e87dfb40a6
+D n=100 fnv=3ae455f77aa345d9
+D n=100 fnv=f70c78a2dbfc0ea7
+D n=100 fnv=869ffc70d3ee5549
+D n=100 fnv=9a728ddce6a65236
+D n=100 fnv=dd1d997ff737bd1f
+D n=100 fnv=a327bd4c36be16dd x2
+D n=100 fnv=dd1d997ff737bd1f
+D n=100 fnv=9a728ddce6a65236
+D n=100 fnv=869ffc70d3ee5549
+D n=100 fnv=f70c78a2dbfc0ea7
+D n=100 fnv=3ae455f77aa345d9
+D n=100 fnv=096f27e87dfb40a6
+D n=100 fnv=da9ed8605c47e2ff
+D n=100 fnv=7a72ca397bbbb2c1
+D n=100 fnv=178652ef90b39952
+D n=100 fnv=410c3825f5d3c6d2
+D n=100 fnv=dc2e74cfc4855e85
+D n=100 fnv=48558568f6d0d172
+D n=100 fnv=e27da5ffddec56ce
+D n=100 fnv=5e40c9bc11dbb6d8
+D n=100 fnv=d95032e914f630b0
+D n=100 fnv=8d2d7052134097ee
+D n=100 fnv=ab309f9b54199106
+D n=100 fnv=2835e2bf4d5b17f9
+D n=100 fnv=3090f92458994276
+D n=100 fnv=2e096a6c5ecef964
+D n=100 fnv=df4e4385c0321890
+D n=100 fnv=bb42607e8c9d8a8d
+D n=100 fnv=cf7bac406e6654a4
+D n=100 fnv=c6763caaf8de9674
+D n=100 fnv=de0a83fb6a362782
+D n=100 fnv=62ee9e05c6371a45
+D n=100 fnv=bf8dae1917a55b82
+D n=100 fnv=ed10928242caed4e
+D n=100 fnv=2376b000b80bd601
+D n=100 fnv=03c15cb4a7e97c20
+D n=100 fnv=7b1f0a3167e6fb1e
+D n=100 fnv=c60d2db2f59455f6
+D n=100 fnv=6593a7e7590b8239
+D n=100 fnv=97bfe38e299b1846
+D n=100 fnv=b6a79f83746333a7
+D n=100 fnv=fa8139a731bb71bc
+D n=100 fnv=0a056fbed07b568d
+D n=100 fnv=f727503bb2018454
+D n=100 fnv=16602b493a60c364
+D n=100 fnv=0db74a7910608cb2
+D n=100 fnv=5fefc40ac75ae6c5
+D n=100 fnv=93575b5c257ed71c
+D n=100 fnv=07bb9a3ec6d252b0
+D n=100 fnv=4078630997af8281
+D n=100 fnv=9cf23352776f5a10
+D n=100 fnv=2389fa8097c67e8e
+D n=100 fnv=abf78d3b669e6ce6
+D n=100 fnv=fc84451092923939
+D n=100 fnv=5b40d3ac91fb01e2
+D n=100 fnv=2b68c4f11916e6e6
+D n=100 fnv=e115123c306e6b4c
+D n=100 fnv=60d72fcecf0a56cd
+D n=100 fnv=ea166136e3272204
+D n=100 fnv=4ff6367b96a28a94
+D n=100 fnv=390f16a593047101
+D n=100 fnv=d5803c983a2355a9
+D n=100 fnv=2773e5ad00620d47
+D n=100 fnv=b8cf63a253828d63
+D n=100 fnv=a61b884913bdb722
+D n=100 fnv=b5add165343034e3
+D n=100 fnv=ab70072943b50ca5
+D n=100 fnv=d5b2d271de4ada8d
+D n=100 fnv=7eb12c58736ef834
+D n=100 fnv=ecdc5c19104ed7ed
+D n=100 fnv=b90fc49814b9aa5c
+D n=100 fnv=c397f2aa8bd3b8e2
+D n=100 fnv=fd7ef07eaffd544c
+D n=100 fnv=a8a4fd25fc2c9745
+D n=100 fnv=7b98a44f157b9bc2
+D n=100 fnv=af62140a14b55220
+D n=100 fnv=be2b0f44416fb985
+D n=100 fnv=0fa4c7e5235c4805
+D n=100 fnv=97984331253be18a
+D n=100 fnv=be7f1c5d4de5d7aa
+D n=100 fnv=a2bba0db88a9d814 x35
+D n=100 fnv=1e603033d582ad28 x20
+D n=100 fnv=1fc05eb337858375 x110
+C 12
+DELAY 100
+BUSY? 0
+C 50
+D f7
+C 02
+BUSY? 0
+C 07
+D a5

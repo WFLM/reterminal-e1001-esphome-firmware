@@ -1,0 +1,195 @@
+# Seeed reTerminal E1001: board, battery, buttons, buzzer and the e-paper
+# display component. Include it from your own config as a remote package:
+#
+#   packages:
+#     e1001: github://WFLM/reterminal-e1001-esphome-firmware/packages/e1001.yaml@1.0.0
+#
+# Your file lists the pages under `reterminal_e1001:` (required; ESPHome merges
+# that block with the one below) and may override the substitutions below.
+# Wi-Fi, API, OTA and captive portal belong in your file.
+
+substitutions:
+  timezone: UTC
+  full_refresh_every: "10"
+  full_refresh_interval: 1h
+  component_source: github://WFLM/reterminal-e1001-esphome-firmware@1.0.0
+
+esphome:
+  min_version: 2026.11.1
+  on_boot:
+    priority: -100
+    then:
+      - output.turn_on: battery_measure_enable
+      - delay: 10ms
+      - component.update: battery_voltage
+      - delay: 100ms
+      - output.turn_off: battery_measure_enable
+      - lambda: id(epaper_display).refresh_battery_state();
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: arduino
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: ${timezone}
+    on_time:
+      # Measure the battery, then refresh the display, once a minute.
+      - seconds: 55
+        then:
+          - output.turn_on: battery_measure_enable
+          - delay: 10ms
+          - component.update: battery_voltage
+          - delay: 100ms
+          - output.turn_off: battery_measure_enable
+          - component.update: epaper_display
+
+external_components:
+  - source: ${component_source}
+    components: [reterminal_e1001]
+
+spi:
+  clk_pin: GPIO7
+  mosi_pin: GPIO9
+
+reterminal_e1001:
+  id: epaper_display
+  cs_pin: GPIO10
+  dc_pin: GPIO11
+  reset_pin:
+    number: GPIO12
+    inverted: false
+  busy_pin:
+    number: GPIO13
+    inverted: true
+  rotation_deg: 0
+  full_refresh_every: ${full_refresh_every}
+  full_refresh_interval: ${full_refresh_interval}
+  update_interval: never
+
+output:
+  - platform: gpio
+    pin: GPIO21
+    id: battery_measure_enable
+  - platform: ledc
+    pin:
+      number: GPIO45
+      ignore_strapping_warning: true
+    id: buzzer_output
+    channel: 0
+    frequency: 2700Hz
+    zero_means_zero: true
+
+switch:
+  - platform: template
+    id: display_sleep_mode
+    name: "Display Sleep Mode"
+    icon: "mdi:power-sleep"
+    # Only the display pauses; Wi-Fi, API, battery measurements and buzzer stay active.
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(epaper_display).set_sleep_mode(true);
+    turn_off_action:
+      - lambda: id(epaper_display).set_sleep_mode(false);
+
+button:
+  - platform: template
+    id: beep_button
+    name: "Beep"
+    on_press:
+      - output.ledc.set_frequency:
+          id: buzzer_output
+          frequency: 2700Hz
+      - output.set_level:
+          id: buzzer_output
+          level: 50%
+      - delay: 120ms
+      - output.turn_off: buzzer_output
+
+sensor:
+  - platform: adc
+    pin: GPIO1
+    name: "Battery Voltage"
+    id: battery_voltage
+    update_interval: never
+    attenuation: 12db
+    filters:
+      - multiply: 2.0
+    on_value:
+      then:
+        - component.update: battery_level
+  - platform: template
+    name: "Battery Level"
+    id: battery_level
+    unit_of_measurement: "%"
+    icon: "mdi:battery"
+    device_class: battery
+    state_class: measurement
+    update_interval: never
+    lambda: |-
+      return id(battery_voltage).state;
+    filters:
+      - calibrate_linear:
+          method: exact
+          datapoints:
+            - 3.27 -> 0.0
+            - 3.30 -> 5.0
+            - 3.41 -> 10.0
+            - 3.49 -> 20.0
+            - 3.58 -> 30.0
+            - 3.68 -> 40.0
+            - 3.75 -> 50.0
+            - 3.80 -> 60.0
+            - 3.85 -> 70.0
+            - 3.91 -> 80.0
+            - 3.96 -> 90.0
+            - 4.07 -> 100.0
+      - clamp:
+          min_value: 0
+          max_value: 100
+    on_value:
+      then:
+        - lambda: |-
+            if (x != x) {
+              id(epaper_display).set_battery_percent(-1);
+              return;
+            }
+            id(epaper_display).set_battery_percent(static_cast<int16_t>(x + 0.5f));
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO3
+      mode: INPUT_PULLUP
+      inverted: true
+    id: green_button
+    name: "Green Button"
+    on_press:
+      - lambda: id(epaper_display).full_refresh_current_page();
+  - platform: gpio
+    pin:
+      number: GPIO4
+      mode: INPUT_PULLUP
+      inverted: true
+    id: right_button
+    name: "Right Button"
+    on_press:
+      - lambda: id(epaper_display).next_page();
+  - platform: gpio
+    pin:
+      number: GPIO5
+      mode: INPUT_PULLUP
+      inverted: true
+    id: left_button
+    name: "Left Button"
+    on_press:
+      - lambda: id(epaper_display).previous_page();
