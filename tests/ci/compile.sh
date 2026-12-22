@@ -9,11 +9,13 @@
 # /config/.esphome, which a non-root user cannot create. ESPHOME_NOGITIGNORE
 # stops ESPHome from writing a .gitignore that would hide secrets.yaml.
 #
-# Two configs must fail validation (exit code != 0), and CI greps for the error:
+# Three configs must fail validation (exit code != 0), and CI greps for the error:
 #   `config missing_pages.yaml` prints
 #     'pages' is a required option for [reterminal_e1001].
 #   `config https_page.yaml` prints
 #     Only plain http:// URLs are supported.
+#   `config no_host_page.yaml` prints
+#     The page URL needs a host and a valid port
 set -euo pipefail
 
 version=${1:?usage: compile.sh <esphome version> [command] [file]}

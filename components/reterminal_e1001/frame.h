@@ -83,6 +83,8 @@ class Frame {
   uint8_t get(uint16_t x, uint16_t y) const;
   void set(uint16_t x, uint16_t y, uint8_t gray2);
   void fill_rect(const Rect &rect, uint8_t gray2);
+  // Turn the whole picture upside down in place.
+  void rotate_180();
   const PsramByteVector &bytes() const { return this->data_; }
 
  private:

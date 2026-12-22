@@ -1,353 +1,295 @@
-# reTerminal E1001 ESPHome firmware
+# reTerminal E1001 ESPHome Firmware
 
-ESPHome firmware that turns a Seeed reTerminal E1001
-(ESP32-S3 with a 7.5" 800×480 e-paper panel) into a Home Assistant wall display:
+Turn a Seeed reTerminal E1001 (a 7.5" e-paper device) into a display for your
+Home Assistant dashboard.
 
-- shows Home Assistant dashboard pages, rendered as 4-gray images;
-- updates once a minute;
-- refreshes only what changed, without the full-screen flash: values (a
-  temperature, a counter) in black and white, changed images (a weather icon)
-  in 4 grays;
-- has buttons for the next page, the previous page and a full refresh;
-- has a sleep mode and a dead-battery screen;
-- shows battery, Wi-Fi and time in a header bar drawn by the device.
+Build a regular Home Assistant dashboard, and the E1001 displays it in 4 shades
+of gray. It updates every minute and only redraws the parts that changed, so
+the whole screen doesn't flash on every refresh.
+
+## What you get
+
+- Multiple pages, switched with the buttons on the device
+- A compact status bar with the time, Wi-Fi, and battery
+- A display sleep mode (for example, at night or when no one is home)
+- A buzzer you can use in automations
 
 ## How it works
 
-```
-Home Assistant dashboard ──► renderer (headless browser) ──► PNG pages ──► E1001 (ESPHome)
-```
+`Home Assistant dashboard → renderer → PNG images → E1001`
 
-1. A **renderer**, [`sibbl/hass-lovelace-kindle-screensaver`](https://github.com/sibbl/hass-lovelace-kindle-screensaver),
-   opens your dashboard views in a headless browser every minute and serves
-   them as 800×480 2-bit grayscale PNGs (`http://<renderer host>:5000/1`, `/2`, …).
-2. The **firmware**, this repo, downloads the current page every minute and
-   compares it with what is on the panel. It refreshes only the spots that
-   changed, or does a full 4-gray refresh when that is better (see
-   [How the display updates](#how-the-display-updates)). The list of pages is
-   in your device YAML.
+The E1001 can't open web pages on its own, so a small helper handles that:
+
+1. **The renderer** ([hass-lovelace-kindle-screensaver](https://github.com/sibbl/hass-lovelace-kindle-screensaver))
+   runs in Docker. Every minute, it opens your dashboard and saves each page as
+   a PNG image.
+2. **The E1001** downloads the current page's image once a minute and redraws
+   only the parts that changed.
 
 ## Quick start
 
-You need Home Assistant with [HACS](https://hacs.xyz/), ESPHome (2026.11.1 or
-newer), a machine that can run Docker for the renderer, and a USB-C cable that
-carries data for the first flash. On Home Assistant OS, see
-[Home Assistant OS users](#home-assistant-os-users).
+You'll need:
 
-Get this repository first:
+- Home Assistant 2026.11 or newer (on older versions, install
+  [HACS](https://hacs.xyz/) and use it instead of the Marketplace)
+- ESPHome 2026.11.1 or newer
+- A computer with Docker for the renderer (on Home Assistant OS, see
+  [these notes](docs/home-assistant-os.md))
+- A USB-C data cable for the first flash
+
+Clone this repository:
 
 ```bash
 git clone https://github.com/WFLM/reterminal-e1001-esphome-firmware.git
 cd reterminal-e1001-esphome-firmware
 ```
 
-### 1. Dashboard
+### 1. Create the dashboard
 
-Create a dashboard with the URL `e1001-display` and one view per page, with
-the view paths `page-1` and `page-2`. Give them a **white background**, and
-keep the bottom 31 px free: the device draws its header bar there (time, page,
-Wi-Fi, battery). You can move the bar to the top or turn it off (`header:`,
-see [Configuration](#configuration)). Judge the layout by the rendered page
-(step 2), not in a desktop browser: the renderer draws at 800×480 with
-`SCALING=0.9`.
-Install [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) from HACS, so
-that `?kiosk` hides the header and the sidebar.
+1. In Home Assistant, open **Settings → Marketplace** (or HACS on older
+   versions) and install the latest version of
+   [kiosk-mode](https://github.com/NemesisRE/kiosk-mode). It hides the Home
+   Assistant header and sidebar on the rendered pages.
+2. Create a dashboard with the URL `e1001-display`.
+3. Add a view for each page with the paths `page-1` and `page-2`.
+4. Use a **white background** and leave the bottom 31 pixels empty for the
+   status bar.
+5. Create a **long-lived access token** for the renderer: **Profile → Security →
+   Long-lived access tokens**.
 
-Create a long-lived access token: your profile → Security → Long-lived access
-tokens. Consider a separate non-admin Home Assistant user for the renderer, and
-create the token while logged in as that user.
+> [!TIP]
+> For better security, create a separate non-admin Home Assistant user for the
+> renderer and generate the token while logged in as that user.
 
-### 2. Renderer
+Don't worry if the layout looks off in your browser. What matters is the image
+you'll see in step 2.
 
-```bash
-cd renderer
-cp .env.example .env      # set HA_BASE_URL and HA_ACCESS_TOKEN
-docker compose up -d
-```
+### 2. Start the renderer
 
-Open `http://<renderer host>:5000/1` in a browser: you should see your first
-page in shades of gray. The settings in `renderer/compose.yaml` (scaling,
-black/white levels, contrast) are tuned for this panel.
+1. Create the `.env` file:
 
-`HA_BASE_URL` may use HTTPS; only the device talks plain HTTP, to the
-renderer. Use an IP address or a name that resolves inside Docker (`.local`
-names often do not).
+   ```bash
+   cd renderer
+   cp .env.example .env
+   ```
 
-More or fewer pages: add or remove a view `page-N`, a line
+2. Open `.env` and set `HA_BASE_URL` (your Home Assistant address) and
+   `HA_ACCESS_TOKEN` (the token from step 1).
+3. Start the renderer:
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Wait a minute and open `http://<renderer-host>:5000/1` in a browser. You
+   should see your first page in 4 shades of gray.
+
+`<renderer-host>` is the IP address of the computer with Docker.
+
+> [!NOTE]
+> In `HA_BASE_URL`, use an IP address or a regular domain name. Names ending in
+> `.local` often don't work inside Docker.
+
+**Want more or fewer pages?** For each page, you need a view with the path
+`page-N` in the dashboard, a line
 `HA_SCREENSHOT_URL_N=/e1001-display/page-N?kiosk` in `renderer/compose.yaml`
-(numbers without gaps), and an entry under `pages:` in step 3.
+(page 1 uses `HA_SCREENSHOT_URL` without `_1`), and an entry under `pages:` in
+step 3. Number the pages without gaps.
 
-### 3. ESPHome config
+### 3. Set up the ESPHome config
 
-Copy `example/e1001.yaml` into your ESPHome config directory and add the keys
-from `example/secrets.yaml.example` to your `secrets.yaml` (create it if you
-have none; do not overwrite an existing one). Set your `timezone`, the page
-URLs of your renderer, and the secret values. The part that matters:
+1. Copy `example/e1001.yaml` into your ESPHome config folder.
+2. Add the keys from `example/secrets.yaml.example` to your `secrets.yaml` and
+   fill in your values. If you already have a `secrets.yaml`, don't overwrite
+   it.
+3. In `e1001.yaml`, set your time zone and your renderer's address:
 
-```yaml
-substitutions:
-  name: e1001
-  friendly_name: E1001
-  timezone: Europe/London
+   ```yaml
+   substitutions:
+     timezone: Europe/London
 
-esphome:
-  name: ${name}
-  friendly_name: ${friendly_name}
+   reterminal_e1001:
+     pages:
+       - name: Home
+         url: http://<renderer-host>:5000/1
+       - name: Energy
+         url: http://<renderer-host>:5000/2
+   ```
 
-packages:
-  e1001: github://WFLM/reterminal-e1001-esphome-firmware/packages/e1001.yaml@1.0.0
+   The page names appear in the status bar. Leave the rest of the file as is.
 
-reterminal_e1001:
-  pages:
-    - name: Home
-      url: http://192.0.2.10:5000/1
-    - name: Energy
-      url: http://192.0.2.10:5000/2
+### 4. Flash the device
 
-# wifi, captive_portal, api and ota as in example/e1001.yaml
-```
-
-### 4. Flash
-
-Flash the first time over USB (USB-C on the E1001), from the ESPHome
-dashboard or with `esphome run e1001.yaml`. Later updates go over the air.
-After boot the display shows the first page within a minute; press the green
-button to show it at once.
-
-Home Assistant then discovers the device (Settings → Devices & services); add
-it with the `api_encryption_key` from your secrets.
+1. Connect the E1001 to your computer with the USB-C cable.
+2. Install the firmware from the ESPHome dashboard, or run
+   `esphome run e1001.yaml`. You only need the cable the first time; later
+   updates go over Wi-Fi.
+3. Wait a minute for the first page to appear, or press the green button to
+   show it right away.
+4. In Home Assistant, open **Settings → Devices & services** and add the
+   discovered device. If prompted for an encryption key, use
+   `api_encryption_key` from your `secrets.yaml`.
 
 ## Updating
 
-Change the tag after `@` in `packages:` to the new release and install again.
-The package takes the component from the same tag unless you set
-`component_source`. Releases are listed under
-[Tags](https://github.com/WFLM/reterminal-e1001-esphome-firmware/tags).
+In `e1001.yaml`, change the version at the end of the `packages:` line (for
+example, `@1.0.1`) to the
+[latest release](https://github.com/WFLM/reterminal-e1001-esphome-firmware/tags)
+and reinstall the firmware.
 
 ## Configuration
 
-Options of the display, set under `reterminal_e1001:` in your file (ESPHome
-merges that block with the package's). [docs/configuration.md](docs/configuration.md)
-describes each one in detail.
+The defaults work well for most dashboards. To change something, add it under
+`reterminal_e1001:` in `e1001.yaml` (next to `pages:`), for example:
 
-| Option | Default | Meaning |
-|--------|---------|---------|
-| `pages` | — (required) | At least one page: `url` (plain `http://`, an 800×480 PNG) and an optional `name` for the header (default `Page 1`, `Page 2`, …). |
-| `header` | `bottom` | Header bar: `bottom` (y 449–479), `top` (y 0–30) or `none`. |
-| `header_time_format` | `%H:%M` | `strftime` format of the header clock. |
-| `image_gray_limit` | `75` | A changed spot whose content is at least this many percent gray is treated as an image (1–100). |
-| `partial_gray_updates` | `3` | How many updates between full refreshes may refresh images in gray locally (0–10; 0 = an image change always does a full refresh). |
-| `full_refresh_every` | `10` | Every N-th update is a full refresh (1 = always full). |
-| `full_refresh_interval` | `1h` | Also do a full refresh after this much time (`0s` = never by time). |
-| `rotation_deg` | `0` | `180` turns the page image for a device mounted upside down. The header is not turned yet, so use `header: none` with it. |
+```yaml
+reterminal_e1001:
+  header: top
+  full_refresh_every: 20
+  pages:
+    # ...
+```
 
-Page names use the header font: A–Z, 0–9, space and `- : / _` (lowercase is
-shown in capitals).
+| Option | Default | What it does |
+|--------|---------|--------------|
+| `pages` | required | The pages to show: a `url` and an optional `name` for each. |
+| `header` | `bottom` | Where the status bar goes: `bottom`, `top`, or `none`. |
+| `header_time_format` | `%H:%M` | Clock format. For a 12-hour clock, use `"%I:%M %p"`. |
+| `rotation_deg` | `0` | Set to `180` if the device is mounted upside down. |
+| `full_refresh_every` | `10` | Redraw the whole screen every Nth update to clear ghosting. |
+| `full_refresh_interval` | `1h` | Also redraw the whole screen after this interval. `0s` disables it. |
+| `partial_gray_updates` | `3` | How many times icons and charts can be redrawn on their own before a full refresh. |
+| `image_gray_limit` | `75` | How gray a changed area must be (in percent) to count as an image rather than text. |
 
-Set these in your file's `substitutions:`:
+Limits, examples, and details for each option are in
+[docs/configuration.md](docs/configuration.md).
 
-| Substitution | Default | Meaning |
-|--------------|---------|---------|
-| `timezone` | `UTC` | Time zone for the header clock, e.g. `Europe/London`. The package default overrides ESPHome's automatic detection, so set it. |
-| `full_refresh_every` | `"10"` | Same as the option above. |
-| `full_refresh_interval` | `1h` | Same as the option above. |
-| `component_source` | this repo at the release tag | Where the component comes from; point it to a fork if you have one. |
+## Buttons
 
-The package sets the pins; you do not need to.
-
-## Buttons and entities
-
-| Button | Action |
-|--------|--------|
-| Green | Full refresh of the current page |
+| Button | What it does |
+|--------|--------------|
+| Green | Redraws the whole screen |
 | Right | Next page |
 | Left | Previous page |
 
-Entities in Home Assistant (with `friendly_name: E1001`):
+## In Home Assistant
 
-- `Battery Voltage`, `Battery Level` (sensors, measured once a minute);
-- `Display Sleep Mode` (switch);
-- `Beep` (button, a short buzzer beep);
-- `Green Button`, `Right Button`, `Left Button` (binary sensors you can use in
-  automations).
+The device adds these entities:
 
-Every entity has an id (`battery_voltage`, `battery_level`, `display_sleep_mode`,
-`beep_button`, `green_button`, `right_button`, `left_button`). Home Assistant
-keys ESPHome entities by their names, so if you move from an older config, keep
-your old names and your automations keep working:
+- **Display Sleep Mode**: a switch that puts the display to sleep
+- **Beep**: a button that plays a short beep
+- **Battery Level** and **Battery Voltage**: sensors updated every minute
+- **Green Button**, **Right Button**, and **Left Button**: the device buttons,
+  usable in automations
+
+### Beep
+
+The **Beep** button is handy in Home Assistant automations: have the E1001 beep
+when someone rings the doorbell, the laundry is done, or a window is left open.
+
+The buzzer is **loud and shrill**, so think twice before using it at night.
+
+For example, this automation triggers a beep when a window has been open for 10
+minutes:
 
 ```yaml
-sensor:
-  - id: !extend battery_level
-    name: "E1001 Battery Level"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.kitchen_window
+    to: "on"
+    for: "00:10:00"
+actions:
+  - action: button.press
+    target:
+      entity_id: button.e1001_beep
 ```
 
-## Sleep mode and dead battery
+If the screen is refreshing, the beep plays right after it finishes. Several
+beeps sent during a refresh may merge into one.
 
-- **Sleep mode.** Turning on `Display Sleep Mode` draws a crescent moon and
-  stops page updates. Wi-Fi, the API, battery measurements and the buzzer keep
-  working. The buttons do not change the display while asleep (they still
-  report to Home Assistant). Turning it off brings the current page back with
-  a full refresh. The switch keeps its state across reboots (off on the first
-  boot). Use it from automations, for example at night or when nobody is home.
-- **Dead battery.** At 1 % or less the display shows a dead-battery screen and
-  stops updating. This takes priority over sleep mode. It leaves that screen
-  when the battery is back at 3 % or more, and then returns to sleep or to the
-  page.
-- **Power.** Wi-Fi stays on all the time, so the E1001 is meant for USB power;
-  on a full battery it runs for about a day.
+Buzzer model and pins: [docs/hardware.md](docs/hardware.md).
+
+## Display sleep mode
+
+This pauses the screen, not the device. It isn't a power-saving mode: it keeps
+the screen from updating and flashing when you're not looking (for example, at
+night or when no one is home). Fewer updates also mean less wear on the screen.
+
+Turn on the **Display Sleep Mode** switch in Home Assistant, manually or in an
+automation, and the screen shows a crescent moon. Turn it off, and your page
+comes back. Wi-Fi, sensors, and the buzzer keep working.
+
+## Battery
+
+The E1001 is meant to stay plugged in. On battery, it lasts about a day because
+Wi-Fi is always on. When the battery drops to 1%, the screen shows an empty
+battery until it's charged again.
 
 ## How the display updates
 
-A full refresh of e-paper flashes black and white for about 3.5 seconds. To
-avoid it, the firmware compares every new page with what is on the panel and
-refreshes only the spots that changed:
+When an e-paper screen is fully redrawn, it flashes black and white for a few
+seconds. To avoid that, the E1001 redraws only what changed:
 
-1. It splits the panel into 8×8-pixel tiles and finds the tiles that changed.
-   Changed tiles that touch, or that have at most one unchanged tile between
-   them, form one **window**.
-2. It looks at what is inside each window, before and after. If at least
-   `image_gray_limit` percent (default 75 %) of the non-white pixels are
-   gray, or gray covers at least half of the window (a gray card or
-   background), the window is an **image** (an icon, a chart); otherwise it
-   holds a **value** (text, digits).
-3. **Values** are refreshed in black and white, without a flash. Their gray
-   edges (anti-aliasing) turn black until the next full refresh, and stay
-   stable in the meantime.
-4. **Images** are refreshed in 4 grays: only the window flashes, the rest of
-   the screen stays as it is. The waveform for this is the firmware's own (see
-   [docs/hardware.md](docs/hardware.md#gray-window-waveform)); it may leave a
-   slight speckle inside the window until the next full refresh. At most
-   `partial_gray_updates` updates (default 3) may do this between two full
-   refreshes; after that, an image change does a full refresh.
+- **Text and numbers** change without flashing.
+- **Icons and charts** flash for about 3 seconds, but only in their own area.
 
-A **full refresh** happens instead:
+The whole screen is still redrawn from time to time to clear ghosting. It's also
+redrawn when you switch pages or press the green button, or when a lot changes
+at once. The exact rules are in
+[docs/configuration.md](docs/configuration.md#how-a-change-is-refreshed).
 
-- at boot, on a page change, and when you press the green button;
-- every `full_refresh_every`-th update and after `full_refresh_interval`, to
-  clear the ghosting that partial refreshes leave and to restore true grays;
-- when an update has more than 16 windows, windows covering more than a third
-  of the screen, or more than 4 images (each gray window takes about 3 s);
-- when an image changed and no gray update is left.
+While the screen is refreshing, the device buttons and Home Assistant commands
+may be delayed by a few seconds.
 
-For the best result:
+### Tips for a good-looking dashboard
 
-- **Keep the page background pure white, and put values on white.** On a gray
-  background or card every change counts as an image: it is refreshed in gray
-  and uses up the gray updates (see [Troubleshooting](#troubleshooting)).
-- **Keep often-changing elements black**, like numbers. A gray element that
-  changes every minute uses up the gray updates and causes frequent full
-  refreshes, whatever the settings.
-- **Use the clock in the header, not one on the dashboard.** The renderer
-  draws the pages at the start of each minute and the device shows them at
-  second 55, so a dashboard clock shows the minute that is ending. The header
-  clock shows the minute that is beginning.
+- **Use a pure white background** and put text and numbers directly on it. On a
+  gray card, even changing a number makes that area flash.
+- **Use black for things that change often.** A gray element that changes every
+  minute causes frequent full refreshes.
+- **Use the clock in the status bar**, not one on your dashboard. A dashboard
+  clock will be a minute behind.
 
-## Limitations
+## Good to know
 
-- The device fetches the page images over plain HTTP only (Home Assistant
-  itself may use HTTPS, see the renderer step).
-- Responses need a `Content-Length` header or must end with the connection
-  close; chunked transfer encoding is rejected.
-- Page images: PNG, exactly 800×480. Any PNG color type works; transparency is
-  drawn over white.
-- Size limit: 2 MB per page image.
-- Changing the list of pages needs a new flash (over the air, about a minute).
-- One device model: the reTerminal E1001.
-- No authentication: the renderer (port 5000) can be read by anyone on your
-  network. Do not expose it to the internet.
-
-## Home Assistant OS users
-
-The renderer also exists as a Home Assistant add-on in the upstream project
-(`sibbl/hass-lovelace-kindle-screensaver`, see its `repository.yaml`). It was
-**not tested by the author** of this firmware. Map the settings from
-`renderer/compose.yaml` onto the add-on options:
-
-| Add-on option | Value |
-|---------------|-------|
-| `HA_BASE_URL` | your Home Assistant URL |
-| `HA_SCREENSHOT_URL` | `/e1001-display/page-1?kiosk` |
-| `HA_ACCESS_TOKEN` | your long-lived access token |
-| `CRON_JOB` | `*/1 * * * *` |
-| `RENDERING_SCREEN_WIDTH` | `800` (the add-on defaults to 600) |
-| `RENDERING_SCREEN_HEIGHT` | `480` (the add-on defaults to 800) |
-| `ROTATION` | `0` |
-| `SCALING` | `0.9` |
-| `GRAYSCALE_DEPTH` | `2` (the add-on defaults to 8) |
-| `IMAGE_FORMAT` | `png` |
-| `COLOR_MODE` | `GrayScale` |
-| `REMOVE_GAMMA` | `true` |
-| `CONTRAST` | `2` |
-| `ADDITIONAL_ENV_VARS` | `HA_SCREENSHOT_URL_2` = `/e1001-display/page-2?kiosk`, `BLACK_LEVEL` = `25%`, `WHITE_LEVEL` = `87%` |
-
-The add-on serves the pages on port 5000 of your Home Assistant host.
+- Anyone on your network can open the rendered pages because the renderer has no
+  password. Don't expose port 5000 to the internet.
+- The E1001 downloads images over plain HTTP only. Your Home Assistant can still
+  use HTTPS.
+- To add or remove a page, you need to reinstall the firmware. This takes about
+  a minute over Wi-Fi.
+- This firmware is only for the reTerminal E1001, not other models.
 
 ## Troubleshooting
 
-Watch the device logs (`esphome logs e1001.yaml` or the ESPHome dashboard).
+First, check the device logs: click **Logs** in the ESPHome dashboard or run
+`esphome logs e1001.yaml`.
 
-| Log message or symptom | Meaning |
-|------------------------|---------|
-| No display updates at all, and no `Rendering page` lines | Updates run at second 55 of every minute, by the clock. Until SNTP has synced the time, nothing happens. Let the device reach an NTP server, or set one it can reach in your file: `time: [{id: !extend sntp_time, servers: [192.0.2.1]}]` (your router or local NTP server). |
-| `'pages' is a required option for [reterminal_e1001]` (when compiling) | Add the `reterminal_e1001: pages:` block to your file. |
-| `Only plain http:// URLs are supported` (when compiling) | Use `http://` page URLs. |
-| `Unable to connect to <host>:<port>` | The renderer is not reachable from the device. |
-| `Unable to read HTTP status line` | The renderer accepted the connection but did not answer within 20 s. |
-| `Unexpected HTTP status line: HTTP/1.1 404 …` | Wrong page URL. |
-| `Chunked HTTP responses are not supported` | The server sends chunked responses; serve the pages from a server that sends `Content-Length`. |
-| `HTTP body exceeds 2097152-byte limit` | A page image over 2 MB. |
-| `HTTP body is not a PNG image` | The page URL returns something else (an HTML error page, a JPEG). |
-| `PNG decoder error: …` | The page image is not a valid PNG (cut off or corrupt). |
-| `PNG dimensions do not match configured display 800x480` | Set the renderer to 800×480. |
-| `Display update failed` | Follows any error above. The panel keeps its last image; the next minute retries. |
-| `Partial refresh: N windows (G gray)` | Normal: N spots changed, G of them images refreshed in gray. |
-| `Image change, gray window update K/N` | Normal: the K-th of `partial_gray_updates` gray updates since the last full refresh. |
-| `Window x0,y0 - x1,y1: image, content N% gray, area N% gray` | Debug detail: how each window was judged (`value` or `image`). |
-| `Starting full 4-gray refresh (…)` | A full refresh, with the reason: `page change` (also at boot), `forced or scheduled`, `changes too large`, `image change, no gray window update left`, or `status screen`. |
-| `Full refresh: … (limit …)` / `Full refresh: … changed tiles` | The detail behind `changes too large`: too many windows, too large an area, too many images, or too much changed at once. |
-| Every change flashes the whole screen | The page background is not pure white (raise the renderer's `WHITE_LEVEL` or use a white theme), many images change at once, or `partial_gray_updates: 0`. The `Window …` lines show how each window was judged. |
-| `Timed out while waiting for panel idle during …` | The panel did not respond; the update is retried on the next minute. |
+| Problem | What to check |
+|---------|---------------|
+| The screen never updates | The device needs the current time from the internet. Make sure it can reach an NTP server. |
+| `Unable to connect to …` | The renderer isn't running, or its address in `pages:` is wrong. |
+| `Unexpected HTTP status line: … 404` | The page number in the URL is wrong. |
+| `PNG dimensions do not match …` | Set the renderer to 800×480. |
+| The whole screen flashes on every change | Your background isn't pure white, or too many icons change at once. |
+
+All log messages are explained in
+[docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Development
 
-- Host tests, which need Linux (GNU ld), CMake, a C++17 compiler and network
-  access the first time (to fetch pngle): `tests/host/run.sh`.
-  - Golden tests replay fixed scenarios and compare every byte sent to the
-    panel with traces in `tests/host/golden/`.
-  - Unit tests cover the modules.
-  - After an intentional change of panel output, re-record the traces with
-    `build/host/golden_test --write tests/host/golden` and review the diff.
-- Firmware build in Docker: `tests/ci/compile.sh 2026.11.1` (or `latest`).
-- Tool tests: `python3 -m unittest discover -s tools -p 'test_*.py'`.
+Want to change the firmware? Build and test instructions are in
+[docs/development.md](docs/development.md).
 
-The component lives in `components/reterminal_e1001/`:
+## Credits
 
-| File | Responsibility |
-|------|----------------|
-| `e1001_display` | component and update flow |
-| `panel` | UC8179 driver |
-| `gray_lut.h` | the waveform for gray windows |
-| `frame` | pixels and gray conversions |
-| `http_client` | downloading pages |
-| `png_decoder` | decoding page images |
-| `dirty_regions` | finding the changed windows, choosing full or partial refresh |
-| `overlay` | header and status screens |
-
-## Acknowledgements
-
-- Waveshare's `EPD_7in5_V2` reference driver: the 4-gray init and the
-  power-off/deep-sleep sequences in `panel.cpp` follow it (its permission
-  notice is at the top of that file).
-- UltraChip UC8179 controller documentation: the register and LUT formats
-  used by the custom partial-refresh waveforms.
-- Adafruit GFX library: the classic 5×7 font in `overlay.cpp` (BSD notice at
-  the top of that file).
-- [pngle](https://github.com/kikuchan/pngle) (MIT) for PNG decoding.
 - [hass-lovelace-kindle-screensaver](https://github.com/sibbl/hass-lovelace-kindle-screensaver)
-  for rendering dashboards.
+  renders dashboards.
+- [pngle](https://github.com/kikuchan/pngle) decodes PNG images.
+- The display driver is based in part on Waveshare's `EPD_7in5_V2` example.
+- The status bar font comes from the Adafruit GFX library.
 
 ## License
 
-MIT, except for the third-party code named in [LICENSE](LICENSE), which
-stays under its own notice.
+[MIT](LICENSE). Code from Waveshare and Adafruit keeps its own license, included
+in the respective source files.

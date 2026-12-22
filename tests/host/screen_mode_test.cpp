@@ -165,6 +165,49 @@ void block_5() {
   report(before, "status transitions wait for an ongoing refresh");
 }
 
+// With rotation 180 the panel gets the upright picture turned as a whole,
+// including the header and the status screens.
+void rotation_turns_everything() {
+  const int before = failures;
+  auto frame = [](uint16_t rotation, int screen) {
+    Harness h;
+    h.display.set_rotation_deg(rotation);
+    h.display.setup();
+    if (screen == 1) h.display.set_sleep_mode(true);
+    if (screen == 2) h.battery(1);
+    h.display.update();
+    h.display.loop();
+    EXPECT(screen == 1 ? h.display.asleep() : screen == 2 ? h.display.empty_battery() : h.display.page());
+    return h.display.current_frame_;
+  };
+  for (int screen = 0; screen < 3; ++screen) {
+    auto upright = frame(0, screen);
+    const auto turned = frame(180, screen);
+    EXPECT(upright.bytes() != turned.bytes());
+    upright.rotate_180();
+    EXPECT(upright.bytes() == turned.bytes());
+  }
+  report(before, "rotation 180 turns the page, the header and the status screens");
+}
+
+// A refresh blocks the main loop, so it must not start while the buzzer sounds.
+void refresh_waits_for_hold() {
+  const int before = failures;
+  Harness h;
+  auto &d = h.display;
+  d.setup();
+  d.hold_refresh(150);
+  d.update(); d.loop();
+  EXPECT(count().png_requests == 0);
+  fake::advance_ms(149); d.loop();
+  EXPECT(count().png_requests == 0);
+  fake::advance_ms(1); d.loop();
+  EXPECT(d.page() && count().png_requests == 1);
+  d.update(); d.loop();
+  EXPECT(count().png_requests == 2);
+  report(before, "a held refresh starts when the hold ends");
+}
+
 }  // namespace
 
 int main() {
@@ -175,6 +218,8 @@ int main() {
   block_3();
   block_4();
   block_5();
+  rotation_turns_everything();
+  refresh_waits_for_hold();
   if (failures != 0) {
     std::cerr << failures << " expectation(s) failed\n";
     return EXIT_FAILURE;

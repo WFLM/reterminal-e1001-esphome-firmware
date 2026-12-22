@@ -1,7 +1,7 @@
 #pragma once
 // PNG bytes -> 800x480 2-bit frame, through pngle: alpha is composited over
-// white, pixels are quantized with quantize_gray2, and rotation 180 flips both
-// axes. The image must be exactly 800x480.
+// white and pixels are quantized with quantize_gray2. The image must be
+// exactly 800x480.
 
 #include <cstddef>
 #include <cstdint>
@@ -26,7 +26,7 @@ enum class PngStatus : uint8_t {
 };
 
 // frame is cleared to white once the decoder exists, then filled.
-PngStatus decode_png(const std::vector<uint8_t> &body, uint16_t rotation_deg, Frame &frame);
+PngStatus decode_png(const std::vector<uint8_t> &body, Frame &frame);
 
 }  // namespace reterminal_e1001
 }  // namespace esphome

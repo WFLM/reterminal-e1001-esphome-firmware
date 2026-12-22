@@ -149,6 +149,11 @@ void E1001Display::set_sleep_mode(bool sleep_mode) {
   this->refresh_current_page();
 }
 
+void E1001Display::hold_refresh(uint32_t duration_ms) {
+  this->hold_started_ms_ = millis();
+  this->hold_duration_ms_ = duration_ms;
+}
+
 void E1001Display::perform_switch_page_(bool forward) {
   const size_t count = this->pages_.size();
   this->current_page_index_ = (this->current_page_index_ + (forward ? 1U : count - 1U)) % count;
@@ -180,6 +185,12 @@ void E1001Display::perform_status_refresh_() {
 void E1001Display::process_pending_action_() {
   if (this->refreshing_ || this->pending_action_ == PendingAction::NONE) {
     return;
+  }
+  if (this->hold_duration_ms_ != 0U) {
+    if (millis() - this->hold_started_ms_ < this->hold_duration_ms_) {
+      return;
+    }
+    this->hold_duration_ms_ = 0;
   }
 
   // Recheck before dispatch so an older button/timer action cannot overwrite a status screen.
@@ -270,6 +281,7 @@ bool E1001Display::render_current_page_(bool force_full_refresh) {
   }
 
   this->apply_header_to_frame_();
+  this->apply_rotation_to_frame_();
 
   const bool page_changed = this->displayed_page_index_ != this->current_page_index_;
   if (this->should_do_full_refresh_for_page_(millis(), force_full_refresh || page_changed)) {
@@ -379,6 +391,7 @@ bool E1001Display::render_status_screen_() {
   } else {
     draw_sleep_screen(this->current_frame_);
   }
+  this->apply_rotation_to_frame_();
 
   ESP_LOGI(TAG, "Displaying %s screen", mode == ScreenMode::DEAD_BATTERY ? "dead battery" : "sleep");
   if (!this->full_refresh_("status screen")) {
@@ -416,7 +429,7 @@ bool E1001Display::download_png_to_frame_(const std::string &url) {
 }
 
 bool E1001Display::parse_png_into_frame_(const std::vector<uint8_t> &body) {
-  const PngStatus status = decode_png(body, this->rotation_deg_, this->current_frame_);
+  const PngStatus status = decode_png(body, this->current_frame_);
   if (status == PngStatus::DECODER_ALLOC_FAILED) {
     ESP_LOGE(TAG, "Unable to allocate PNG decoder, free_heap=%u, largest_heap_block=%u, free_psram=%u",
              static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)),
@@ -443,6 +456,12 @@ void E1001Display::apply_header_to_frame_() {
   const HeaderState state{time(nullptr), this->current_page_index_, this->pages_.size(), page.name,
                           this->wifi_level_(), this->battery_percent_};
   draw_header(this->current_frame_, this->header_position_, this->header_time_format_, state);
+}
+
+void E1001Display::apply_rotation_to_frame_() {
+  if (this->rotation_deg_ == 180U) {
+    this->current_frame_.rotate_180();
+  }
 }
 
 void E1001Display::copy_current_frame_to_previous_() {

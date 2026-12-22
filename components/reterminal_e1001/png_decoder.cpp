@@ -18,7 +18,6 @@ static const char *const TAG = "reterminal_e1001";
 struct PngDecodeContext {
   uint16_t width{0};
   uint16_t height{0};
-  uint16_t rotation_deg{0};
   Frame *frame{nullptr};
   bool failed{false};
   bool initialized{false};
@@ -57,17 +56,7 @@ void pngle_draw_callback(
 
   for (uint32_t dy = 0; dy < h; ++dy) {
     for (uint32_t dx = 0; dx < w; ++dx) {
-      const uint16_t src_x = static_cast<uint16_t>(x + dx);
-      const uint16_t src_y = static_cast<uint16_t>(y + dy);
-      uint16_t target_x = src_x;
-      uint16_t target_y = src_y;
-
-      if (ctx->rotation_deg == 180U) {
-        target_x = static_cast<uint16_t>(ctx->width - 1U - src_x);
-        target_y = static_cast<uint16_t>(ctx->height - 1U - src_y);
-      }
-
-      ctx->frame->set(target_x, target_y, gray2);
+      ctx->frame->set(static_cast<uint16_t>(x + dx), static_cast<uint16_t>(y + dy), gray2);
       ctx->pixels_written++;
       if ((ctx->pixels_written & 0x03FFU) == 0U) {
         platform::feed_watchdog();
@@ -79,7 +68,7 @@ void pngle_draw_callback(
 
 }  // namespace
 
-PngStatus decode_png(const std::vector<uint8_t> &body, uint16_t rotation_deg, Frame &frame) {
+PngStatus decode_png(const std::vector<uint8_t> &body, Frame &frame) {
   if (body.size() < sizeof(PNG_SIGNATURE) ||
       !std::equal(std::begin(PNG_SIGNATURE), std::end(PNG_SIGNATURE), body.begin())) {
     E1001_LOGE(TAG, "Unexpected PNG signature");
@@ -95,7 +84,6 @@ PngStatus decode_png(const std::vector<uint8_t> &body, uint16_t rotation_deg, Fr
   PngDecodeContext context{};
   context.width = WIDTH;
   context.height = HEIGHT;
-  context.rotation_deg = rotation_deg;
   context.frame = &frame;
 
   pngle_set_user_data(pngle, &context);

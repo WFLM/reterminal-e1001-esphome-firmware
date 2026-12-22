@@ -51,6 +51,9 @@ class E1001Display : public PollingComponent, public PanelSpiDevice {
   void refresh_battery_state();
   void set_battery_percent(int16_t battery_percent);
   void set_sleep_mode(bool sleep_mode);
+  // Start no refresh for this long. A refresh blocks the main loop for seconds,
+  // which would stretch anything timed by it, such as a buzzer beep.
+  void hold_refresh(uint32_t duration_ms);
 
   float get_setup_priority() const override { return setup_priority::HARDWARE; }
 
@@ -85,6 +88,8 @@ class E1001Display : public PollingComponent, public PanelSpiDevice {
 
   bool should_do_full_refresh_for_page_(uint32_t now, bool force_full_refresh) const;
   void apply_header_to_frame_();
+  // Turn the finished upright picture for a device mounted upside down.
+  void apply_rotation_to_frame_();
   void copy_current_frame_to_previous_();
   bool full_refresh_(const char *reason);
   bool partial_refresh_(const std::vector<Window> &windows, size_t gray_windows);
@@ -114,6 +119,8 @@ class E1001Display : public PollingComponent, public PanelSpiDevice {
   size_t displayed_page_index_{NO_PAGE};
   bool refreshing_{false};
   PendingAction pending_action_{PendingAction::NONE};
+  uint32_t hold_started_ms_{0};
+  uint32_t hold_duration_ms_{0};  // 0 = no hold
 
   // Working buffers
   Panel panel_;

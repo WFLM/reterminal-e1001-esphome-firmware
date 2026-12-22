@@ -34,6 +34,14 @@ void Frame::fill_rect(const Rect &rect, uint8_t gray2) {
   }
 }
 
+void Frame::rotate_180() {
+  // Reversing all pixels = reversing the bytes and the 4 pixels in each byte.
+  std::reverse(this->data_.begin(), this->data_.end());
+  for (uint8_t &b : this->data_) {
+    b = static_cast<uint8_t>((b << 6U) | ((b & 0x0CU) << 2U) | ((b >> 2U) & 0x0CU) | (b >> 6U));
+  }
+}
+
 uint8_t quantize_gray2(uint8_t red, uint8_t green, uint8_t blue) {
   const uint16_t luma =
       static_cast<uint16_t>((77U * red) + (150U * green) + (29U * blue) + 128U) >> 8U;

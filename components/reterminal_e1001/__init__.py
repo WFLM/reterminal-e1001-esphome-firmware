@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 import esphome.codegen as cg
 import esphome.config_validation as cv
 import esphome.pins as pins
@@ -30,8 +32,15 @@ HEADER_POSITIONS = {
 def plain_http_url(value):
     """The device fetches pages over plain HTTP/1.x only."""
     value = cv.string_strict(value)
-    if not value.startswith("http://") or len(value) == len("http://"):
+    if not value.startswith("http://"):
         raise cv.Invalid("Only plain http:// URLs are supported")
+    try:
+        parts = urlsplit(value)
+        valid = bool(parts.hostname) and parts.port != 0
+    except ValueError:  # a port that is not a number up to 65535
+        valid = False
+    if not valid:
+        raise cv.Invalid("The page URL needs a host and a valid port, e.g. http://192.0.2.10:5000/1")
     return value
 
 

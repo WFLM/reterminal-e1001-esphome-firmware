@@ -16,7 +16,7 @@ reference and for adapting the config.
 | Left button | GPIO5 | input pull-up, inverted; previous page |
 | Battery voltage | GPIO1 | ADC, 12 dB attenuation, behind a 1:2 divider (the reading is multiplied by 2) |
 | Battery measurement enable | GPIO21 | switched on for ~100 ms around each measurement |
-| Buzzer | GPIO45 | LEDC, 2.7 kHz; a strapping pin, so the warning is silenced |
+| Buzzer | GPIO45 | MLT-8530, a passive magnetic buzzer (resonance 2.7 kHz, rated at least 80 dB at 10 cm); driven by LEDC at 2.7 kHz. A strapping pin, so the warning is silenced |
 
 Board: ESP32-S3 (`esp32-s3-devkitc-1`, Arduino framework) with octal PSRAM at
 80 MHz. The two 800×480 frames (the current one and the one on the panel, 96 KB

@@ -1,7 +1,7 @@
 # Renders Home Assistant dashboard views to 800x480 2-bit grayscale PNGs.
 # Copy .env.example to .env, set HA_BASE_URL and HA_ACCESS_TOKEN, then:
 #   docker compose up -d
-# Pages are served at http://<renderer host>:5000/1 and /2.
+# Pages are served at http://<renderer-host>:5000/1 and /2.
 services:
   e1001-renderer:
     image: sibbl/hass-lovelace-kindle-screensaver:1.2.0

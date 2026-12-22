@@ -23,6 +23,24 @@ TEST_CASE(frame_packing) {
   CHECK_EQ(f.get(799, 479), 3);
 }
 
+TEST_CASE(rotate_180_turns_every_pixel) {
+  Frame f;
+  f.clear_white();
+  f.set(0, 0, 0);
+  f.set(1, 0, 1);
+  f.set(6, 2, 2);
+  f.rotate_180();
+  CHECK_EQ(f.get(799, 479), 0);
+  CHECK_EQ(f.get(798, 479), 1);
+  CHECK_EQ(f.get(793, 477), 2);
+  CHECK_EQ(f.get(0, 0), 3);
+  f.rotate_180();
+  CHECK_EQ(f.get(0, 0), 0);
+  CHECK_EQ(f.get(1, 0), 1);
+  CHECK_EQ(f.get(6, 2), 2);
+  CHECK_EQ(f.get(799, 479), 3);
+}
+
 TEST_CASE(gray_plane_rows) {
   Frame f;
   f.clear_white();

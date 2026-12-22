@@ -23,50 +23,50 @@ D 02
 C e5
 D 5f
 C 10
-D n=100 fnv=1fc05eb337858375 x116
+D n=100 fnv=1fc05eb337858375 x8
+D n=100 fnv=ebdec33c5478e8fa
+D n=100 fnv=ade075b6bbe14c91
+D n=100 fnv=353b1dbd88658db5
+D n=100 fnv=2d7c241d831e82a9
+D n=100 fnv=46a4f87686a6f6f0
+D n=100 fnv=171a4b76ea9be6d0
+D n=100 fnv=6c9c79620985fb33
+D n=100 fnv=3663c8d6a11885bd
+D n=100 fnv=41629d2edd10455a
+D n=100 fnv=ee817abfae716413
+D n=100 fnv=c0bb14cbe6ed30e1
+D n=100 fnv=353b1dbd88658db5 x2
+D n=100 fnv=79feda3fd8d4b216
+D n=100 fnv=1fc05eb337858375 x94
 D n=100 fnv=648bb8da8af767ed x64
 D n=100 fnv=1fc05eb337858375 x84
 D n=100 fnv=64f60395a8b0ee1e x8
 D n=100 fnv=1fc05eb337858375 x144
 D n=100 fnv=248495b93825922c x16
-D n=100 fnv=1fc05eb337858375 x26
-D n=100 fnv=dd6609642ee6cfa5
-D n=100 fnv=065f325e3ce3cb86 x2
-D n=100 fnv=e375c6e63cbb0453
-D n=100 fnv=4a7562702bf34f64
-D n=100 fnv=ce2535e88cb03227
-D n=100 fnv=e0bbe783a6f10249
-D n=100 fnv=14343f00d25bc3d4
-D n=100 fnv=7ff1bc75efcfb128
-D n=100 fnv=01b7077fdbf7b19f
-D n=100 fnv=83e1ca92b3cd473a
-D n=100 fnv=065f325e3ce3cb86
-D n=100 fnv=28e6f3d094cd913a
-D n=100 fnv=a59ffc9fde94cd1a
-D n=100 fnv=1fc05eb337858375 x8
+D n=100 fnv=1fc05eb337858375 x48
 C 13
-D n=100 fnv=1fc05eb337858375 x248
+D n=100 fnv=1fc05eb337858375 x8
+D n=100 fnv=ebdec33c5478e8fa
+D n=100 fnv=ade075b6bbe14c91
+D n=100 fnv=353b1dbd88658db5
+D n=100 fnv=2d7c241d831e82a9
+D n=100 fnv=46a4f87686a6f6f0
+D n=100 fnv=171a4b76ea9be6d0
+D n=100 fnv=6c9c79620985fb33
+D n=100 fnv=3663c8d6a11885bd
+D n=100 fnv=41629d2edd10455a
+D n=100 fnv=ee817abfae716413
+D n=100 fnv=c0bb14cbe6ed30e1
+D n=100 fnv=353b1dbd88658db5 x2
+D n=100 fnv=79feda3fd8d4b216
+D n=100 fnv=1fc05eb337858375 x226
 D n=100 fnv=a7d72279fc70489b x16
 D n=100 fnv=64f60395a8b0ee1e x8
 D n=100 fnv=1fc05eb337858375 x44
 D n=100 fnv=648bb8da8af767ed x64
 D n=100 fnv=1fc05eb337858375 x36
 D n=100 fnv=d513b56aac689ad6 x16
-D n=100 fnv=1fc05eb337858375 x26
-D n=100 fnv=dd6609642ee6cfa5
-D n=100 fnv=065f325e3ce3cb86 x2
-D n=100 fnv=e375c6e63cbb0453
-D n=100 fnv=4a7562702bf34f64
-D n=100 fnv=ce2535e88cb03227
-D n=100 fnv=e0bbe783a6f10249
-D n=100 fnv=14343f00d25bc3d4
-D n=100 fnv=7ff1bc75efcfb128
-D n=100 fnv=01b7077fdbf7b19f
-D n=100 fnv=83e1ca92b3cd473a
-D n=100 fnv=065f325e3ce3cb86
-D n=100 fnv=28e6f3d094cd913a
-D n=100 fnv=a59ffc9fde94cd1a
-D n=100 fnv=1fc05eb337858375 x8
+D n=100 fnv=1fc05eb337858375 x48
 C 12
 DELAY 100
 BUSY? 0

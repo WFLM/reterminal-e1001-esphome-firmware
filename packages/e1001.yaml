@@ -2,7 +2,7 @@
 # display component. Include it from your own config as a remote package:
 #
 #   packages:
-#     e1001: github://WFLM/reterminal-e1001-esphome-firmware/packages/e1001.yaml@1.0.0
+#     e1001: github://WFLM/reterminal-e1001-esphome-firmware/packages/e1001.yaml@1.0.1
 #
 # Your file lists the pages under `reterminal_e1001:` (required; ESPHome merges
 # that block with the one below) and may override the substitutions below.
@@ -12,7 +12,7 @@ substitutions:
   timezone: UTC
   full_refresh_every: "10"
   full_refresh_interval: 1h
-  component_source: github://WFLM/reterminal-e1001-esphome-firmware@1.0.0
+  component_source: github://WFLM/reterminal-e1001-esphome-firmware@1.0.1
 
 esphome:
   min_version: 2026.11.1
@@ -106,6 +106,8 @@ button:
     id: beep_button
     name: "Beep"
     on_press:
+      # A refresh starting now would block the loop and stretch the beep.
+      - lambda: id(epaper_display).hold_refresh(150);
       - output.ledc.set_frequency:
           id: buzzer_output
           frequency: 2700Hz

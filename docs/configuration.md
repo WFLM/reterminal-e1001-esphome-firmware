@@ -33,8 +33,8 @@ step through it; after the last page comes the first.
   `Page 2`, …. The header font has A–Z, 0–9, space and `- : / _`; lowercase
   is shown in capitals, other characters as blanks.
 
-A URL that does not start with `http://` is rejected when you compile.
-Changing the page list needs a new flash.
+A URL that does not start with `http://`, or has no host, is rejected when you
+compile. Changing the page list needs a new flash.
 
 ## `header`
 
@@ -58,9 +58,10 @@ and shows the minute that is ending, so prefer the header clock.
 
 ## `rotation_deg`
 
-`0` (default) or `180`. With `180` the page image is turned for a device
-mounted upside down. The header bar is drawn in panel coordinates and is not
-turned yet, so set `header: none` together with `rotation_deg: 180`.
+`0` (default) or `180`. With `180` the whole picture is turned for a device
+mounted upside down: the page, the header bar and the status screens.
+`header: bottom` is then the bottom as you see it. The buttons keep their
+functions.
 
 ## How a change is refreshed
 
@@ -74,7 +75,8 @@ after the change, and the share of them that are gray:
 - at or above `image_gray_limit`, or when gray covers at least half of the
   window in the old or the new page (a value on a gray card): an **image**,
   refreshed in 4 grays. Only the window flashes. A slight speckle may remain
-  in it until the next full refresh.
+  in it until the next full refresh. The waveform is the firmware's own (see
+  [hardware.md](hardware.md#gray-window-waveform)).
 
 `image_gray_limit` is 1–100, default 75. Anti-aliased text is typically
 30–50 % gray, shaded icons 90–100 %. Each changed spot is judged on its own
@@ -99,6 +101,40 @@ happens:
 - when an update has more than 16 windows, windows covering more than a third
   of the screen, or more than 4 images;
 - when an image changed and `partial_gray_updates` is used up.
+
+## Sleep mode and the empty-battery screen
+
+- The `Display Sleep Mode` switch keeps its state across reboots; it is off on
+  the first boot.
+- While the display sleeps, the buttons do not change it, but they still report
+  to Home Assistant. Waking up does a full refresh.
+- The empty-battery screen appears at 1 % or less and takes priority over sleep
+  mode. At 3 % or more the device returns to sleep or to the page.
+
+## Substitutions
+
+Set these under `substitutions:` in your file:
+
+- `timezone`: the time zone of the header clock, e.g. `Europe/London`. Set it:
+  the default is `UTC`, and it overrides ESPHome's automatic detection.
+- `component_source`: where ESPHome gets the component from. The default is this
+  repository at the release tag; point it to your fork if you have one.
+
+`full_refresh_every` and `full_refresh_interval` also work as substitutions.
+
+## Entity names
+
+Home Assistant keys ESPHome entities by their names. If you move from an older
+config, keep your old names and your automations keep working. Every entity of
+the package has an id you can extend: `battery_voltage`, `battery_level`,
+`display_sleep_mode`, `beep_button`, `green_button`, `right_button`, and
+`left_button`. For example:
+
+```yaml
+sensor:
+  - id: !extend battery_level
+    name: "E1001 Battery Level"
+```
 
 ## Examples
 

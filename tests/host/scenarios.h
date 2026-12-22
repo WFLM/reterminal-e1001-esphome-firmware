@@ -21,6 +21,7 @@ using Impl = esphome::reterminal_e1001::E1001Display;
 template<class T> struct Probe : T {
   using typename T::PendingAction;
   using typename T::ScreenMode;
+  using T::current_frame_;
   using T::current_page_index_;
   using T::displayed_screen_mode_;
   using T::pending_action_;
@@ -234,6 +235,12 @@ inline std::vector<Scenario> all_scenarios() {
   s.push_back({"rotation_180", [](Harness &h) {
                  h.display.set_rotation_deg(180);
                  h.boot();
+               }});
+  s.push_back({"rotation_180_value_change", [](Harness &h) {
+                 h.display.set_rotation_deg(180);
+                 h.boot();
+                 h.serve_page("/one.png", "one_b.png");
+                 h.tick(60);
                }});
   s.push_back({"dead_battery", [](Harness &h) {
                  h.boot();
