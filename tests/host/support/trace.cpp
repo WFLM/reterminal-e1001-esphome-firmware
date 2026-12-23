@@ -1,8 +1,12 @@
 #include "trace.h"
 
+#include "host_worker.h"
+
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
+#include <utility>
 
 namespace trace {
 
@@ -79,16 +83,31 @@ bool wifi_connected = true;
 int32_t wifi_rssi = -60;
 bool block_tz_override = false;
 time_t epoch_base = BASE_EPOCH;
+WorkerMode worker_mode = WorkerMode::INLINE;
+bool worker_setup_ok = true;
 
 namespace {
-uint32_t clock_ms = 0;
+std::atomic<uint32_t> clock_ms{0};  // read by the main loop while the worker waits
 uint32_t busy_read_count = 0;
 bool busy_stuck = false;
 uint32_t busy_stuck_from = 0;
+uint32_t action_ms = 0;
+std::function<void()> action;
 }  // namespace
 
 uint32_t now_ms() { return clock_ms; }
 void advance_ms(uint32_t ms) { clock_ms += ms; }
+
+void at_ms(uint32_t ms, std::function<void()> new_action) {
+  action_ms = ms;
+  action = std::move(new_action);
+}
+
+void run_due_action() {
+  if (action && now_ms() >= action_ms) {
+    std::exchange(action, nullptr)();
+  }
+}
 
 void busy_stuck_from_read(uint32_t n) {
   busy_stuck = true;
@@ -112,6 +131,7 @@ void reset_dc();
 
 void reset() {
   clock_ms = 0;
+  action = nullptr;
   busy_read_count = 0;
   busy_release();
   busy_level = false;
@@ -119,6 +139,8 @@ void reset() {
   wifi_connected = true;
   wifi_rssi = -60;
   epoch_base = BASE_EPOCH;
+  worker_mode = WorkerMode::INLINE;
+  worker_setup_ok = true;
 }
 
 void use_test_timezone() {

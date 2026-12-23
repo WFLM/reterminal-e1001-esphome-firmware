@@ -12,6 +12,7 @@ reterminal_e1001:
       url: http://192.0.2.10:5000/1
     - name: Energy
       url: http://192.0.2.10:5000/2
+  cycle_pages: true
   header: bottom
   header_time_format: "%H:%M"
   image_gray_limit: 75
@@ -23,7 +24,7 @@ reterminal_e1001:
 ## `pages` (required)
 
 A list of at least one page, shown in this order. The right and left buttons
-step through it; after the last page comes the first.
+step through it.
 
 - `url`: the page image. It must be a plain `http://` URL (no HTTPS) that
   returns an 800×480 PNG; any PNG color type works, transparency is drawn
@@ -33,8 +34,15 @@ step through it; after the last page comes the first.
   `Page 2`, …. The header font has A–Z, 0–9, space and `- : / _`; lowercase
   is shown in capitals, other characters as blanks.
 
-A URL that does not start with `http://`, or has no host, is rejected when you
-compile. Changing the page list needs a new flash.
+A URL that does not start with `http://`, has no host, or has a colon without a
+port is rejected when you compile. Changing the page list needs a new flash.
+
+## `cycle_pages`
+
+What the buttons do at the ends of the page list. With `true` (default), the
+first page comes after the last one, and the other way round. With `false`, the
+right button does nothing on the last page and the left button does nothing on
+the first.
 
 ## `header`
 
@@ -108,6 +116,8 @@ happens:
   the first boot.
 - While the display sleeps, the buttons do not change it, but they still report
   to Home Assistant. Waking up does a full refresh.
+- A sleeping screen is redrawn once every 24 hours, as the panel makers advise,
+  so that the picture does not stick.
 - The empty-battery screen appears at 1 % or less and takes priority over sleep
   mode. At 3 % or more the device returns to sleep or to the page.
 
@@ -117,6 +127,9 @@ Set these under `substitutions:` in your file:
 
 - `timezone`: the time zone of the header clock, e.g. `Europe/London`. Set it:
   the default is `UTC`, and it overrides ESPHome's automatic detection.
+- `temperature_offset`: degrees Celsius added to the temperature, e.g. `"-1.5"`.
+  Default `"0"`. The sensor sits inside the case and may read a bit high. The
+  humidity is corrected to match.
 - `component_source`: where ESPHome gets the component from. The default is this
   repository at the release tag; point it to your fork if you have one.
 
@@ -126,9 +139,10 @@ Set these under `substitutions:` in your file:
 
 Home Assistant keys ESPHome entities by their names. If you move from an older
 config, keep your old names and your automations keep working. Every entity of
-the package has an id you can extend: `battery_voltage`, `battery_level`,
-`display_sleep_mode`, `beep_button`, `green_button`, `right_button`, and
-`left_button`. For example:
+the package has an id you can extend: `room_temperature`, `room_humidity`,
+`battery_voltage`, `battery_level`, `display_sleep_mode`, `beep_button`, `led`,
+`green_button`, `right_button`, `left_button`, `wifi_rssi`, `wifi_ip_address`,
+and `firmware_version`. For example:
 
 ```yaml
 sensor:

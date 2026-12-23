@@ -25,17 +25,12 @@ namespace {
 static const char *const TAG = "reterminal_e1001";
 static constexpr int16_t DEAD_BATTERY_ENTER_PERCENT = 1;
 static constexpr int16_t DEAD_BATTERY_EXIT_PERCENT = 3;
-
-struct ScopedBool {
-  explicit ScopedBool(bool &value) : value_(value) { this->value_ = true; }
-  ~ScopedBool() { this->value_ = false; }
-
- protected:
-  bool &value_;
-};
+// The panel makers advise a refresh at least every 24 hours.
+static constexpr uint32_t STATUS_SCREEN_REDRAW_MS = 24U * 60U * 60U * 1000U;
+// One window at most, then power off; both may run into the 10 s busy timeout.
+static constexpr uint32_t SHUTDOWN_WAIT_MS = 30000;
 
 }  // namespace
-
 
 void E1001Display::setup() {
   this->spi_setup();
@@ -65,7 +60,10 @@ void E1001Display::setup() {
     return;
   }
 
-  this->panel_ready_ = true;
+  if (!this->worker_.setup()) {
+    ESP_LOGE(TAG, "Not enough memory for the display task");
+    this->mark_failed();
+  }
 }
 
 void E1001Display::loop() {
@@ -74,6 +72,21 @@ void E1001Display::loop() {
   }
 
   this->process_pending_action_();
+  this->finish_refresh_();
+}
+
+// A reboot in the middle of a refresh would leave the panel under voltage. Not
+// on_safe_shutdown(): a forced reboot (no Wi-Fi or API for too long) skips that.
+void E1001Display::on_shutdown() {
+  this->stopping_ = true;
+  if (this->worker_.busy()) {
+    ESP_LOGI(TAG, "Waiting for the display refresh to end");
+  }
+  const uint32_t start = millis();
+  while (this->worker_.busy() && millis() - start < SHUTDOWN_WAIT_MS) {
+    App.feed_wdt();
+    delay(10);
+  }
 }
 
 void E1001Display::update() {
@@ -81,28 +94,34 @@ void E1001Display::update() {
 }
 
 void E1001Display::next_page() {
-  if (this->is_failed() || this->requested_screen_mode_() != ScreenMode::PAGE) {
-    return;
-  }
-  this->pending_action_ = PendingAction::NEXT_PAGE;
+  this->step_page_(true);
 }
 
 void E1001Display::previous_page() {
+  this->step_page_(false);
+}
+
+void E1001Display::step_page_(bool forward) {
   if (this->is_failed() || this->requested_screen_mode_() != ScreenMode::PAGE) {
     return;
   }
-  this->pending_action_ = PendingAction::PREVIOUS_PAGE;
+  const size_t count = this->pages_.size();
+  if (!this->cycle_pages_ && this->target_page_index_ == (forward ? count - 1U : 0U)) {
+    return;
+  }
+  this->target_page_index_ = (this->target_page_index_ + (forward ? 1U : count - 1U)) % count;
+  this->queue_refresh_(PendingAction::REFRESH);
 }
 
 void E1001Display::refresh_current_page() {
   if (this->is_failed()) {
     return;
   }
-  if (this->requested_screen_mode_() != ScreenMode::PAGE || this->displayed_screen_mode_ != ScreenMode::PAGE) {
+  if (this->requested_screen_mode_() != ScreenMode::PAGE || this->latest_screen_mode_() != ScreenMode::PAGE) {
     this->refresh_battery_state();
     return;
   }
-  this->pending_action_ = PendingAction::REFRESH;
+  this->queue_refresh_(PendingAction::REFRESH);
 }
 
 void E1001Display::full_refresh_current_page() {
@@ -113,7 +132,7 @@ void E1001Display::full_refresh_current_page() {
     this->refresh_battery_state();
     return;
   }
-  this->pending_action_ = PendingAction::FULL_REFRESH;
+  this->queue_refresh_(PendingAction::FULL_REFRESH);
 }
 
 void E1001Display::refresh_battery_state() {
@@ -122,14 +141,21 @@ void E1001Display::refresh_battery_state() {
   }
   const ScreenMode requested_mode = this->requested_screen_mode_();
   if (requested_mode != ScreenMode::PAGE) {
-    this->pending_action_ = this->displayed_screen_mode_ != requested_mode
-                                ? PendingAction::STATUS_SCREEN
-                                : PendingAction::NONE;
+    this->pending_action_ = this->status_screen_due_() ? PendingAction::STATUS_SCREEN : PendingAction::NONE;
     return;
   }
-  if (this->displayed_screen_mode_ != ScreenMode::PAGE) {
-    this->pending_action_ = PendingAction::FULL_REFRESH;
+  if (this->latest_screen_mode_() != ScreenMode::PAGE) {
+    this->queue_refresh_(PendingAction::FULL_REFRESH);
   }
+}
+
+void E1001Display::queue_refresh_(PendingAction refresh) {
+  this->pending_action_ = std::max(this->pending_action_, refresh);
+}
+
+void E1001Display::drop_pending_() {
+  this->pending_action_ = PendingAction::NONE;
+  this->target_page_index_ = this->current_page_index_;
 }
 
 E1001Display::ScreenMode E1001Display::requested_screen_mode_() const {
@@ -139,58 +165,64 @@ E1001Display::ScreenMode E1001Display::requested_screen_mode_() const {
   return this->sleep_mode_ ? ScreenMode::SLEEP : ScreenMode::PAGE;
 }
 
+E1001Display::ScreenMode E1001Display::latest_screen_mode_() const {
+  return this->refreshing_ ? this->job_.screen : this->displayed_screen_mode_;
+}
+
+// Not shown yet, or shown for so long that the picture might stick.
+bool E1001Display::status_screen_due_() const {
+  return this->latest_screen_mode_() != this->requested_screen_mode_() ||
+         millis() - this->status_screen_drawn_ms_ >= STATUS_SCREEN_REDRAW_MS;
+}
+
 void E1001Display::set_sleep_mode(bool sleep_mode) {
   if (this->sleep_mode_ == sleep_mode) {
     return;
   }
   ESP_LOGI(TAG, "%s sleep mode", sleep_mode ? "Entering" : "Leaving");
   this->sleep_mode_ = sleep_mode;
-  this->pending_action_ = PendingAction::NONE;
+  this->drop_pending_();
   this->refresh_current_page();
 }
 
-void E1001Display::hold_refresh(uint32_t duration_ms) {
-  this->hold_started_ms_ = millis();
-  this->hold_duration_ms_ = duration_ms;
-}
-
-void E1001Display::perform_switch_page_(bool forward) {
-  const size_t count = this->pages_.size();
-  this->current_page_index_ = (this->current_page_index_ + (forward ? 1U : count - 1U)) % count;
-  ESP_LOGI(TAG, "Switching to page %" PRIu32 ": %s", static_cast<uint32_t>(this->current_page_index_ + 1U),
-           this->pages_[this->current_page_index_].name.c_str());
-  if (this->render_current_page_(true)) {
-    this->displayed_screen_mode_ = ScreenMode::PAGE;
+void E1001Display::start_page_refresh_(bool force_full) {
+  if (this->target_page_index_ != this->current_page_index_) {
+    this->current_page_index_ = this->target_page_index_;
+    ESP_LOGI(TAG, "Switching to page %" PRIu32 ": %s", static_cast<uint32_t>(this->current_page_index_ + 1U),
+             this->pages_[this->current_page_index_].name.c_str());
+    force_full = true;
   }
+  this->start_refresh_(ScreenMode::PAGE, force_full);
 }
 
-void E1001Display::perform_refresh_current_page_(bool force_full_refresh) {
-  if (!this->render_current_page_(force_full_refresh)) {
+void E1001Display::start_refresh_(ScreenMode screen, bool force_full) {
+  this->job_ = RefreshJob{screen, this->current_page_index_, force_full, this->battery_percent_, this->wifi_level_()};
+  this->refreshing_ = true;
+  this->worker_.start([](void *self) { static_cast<E1001Display *>(self)->run_job_(); }, this);
+}
+
+void E1001Display::finish_refresh_() {
+  if (!this->refreshing_ || this->worker_.busy()) {
+    return;
+  }
+  this->refreshing_ = false;
+  if (!this->job_ok_) {
     ESP_LOGE(TAG, "Display update failed");
     return;
   }
-  this->displayed_screen_mode_ = ScreenMode::PAGE;
-}
-
-void E1001Display::perform_status_refresh_() {
-  const ScreenMode requested_mode = this->requested_screen_mode_();
-  if (requested_mode == ScreenMode::PAGE || this->displayed_screen_mode_ == requested_mode) {
-    return;
+  this->displayed_screen_mode_ = this->job_.screen;
+  if (this->job_.screen != ScreenMode::PAGE) {
+    this->status_screen_drawn_ms_ = millis();
   }
-  if (!this->render_status_screen_()) {
-    ESP_LOGE(TAG, "Status screen update failed");
+  // Another screen may have become due during the refresh.
+  if (this->pending_action_ == PendingAction::NONE && this->requested_screen_mode_() != this->job_.screen) {
+    this->refresh_battery_state();
   }
 }
 
 void E1001Display::process_pending_action_() {
   if (this->refreshing_ || this->pending_action_ == PendingAction::NONE) {
     return;
-  }
-  if (this->hold_duration_ms_ != 0U) {
-    if (millis() - this->hold_started_ms_ < this->hold_duration_ms_) {
-      return;
-    }
-    this->hold_duration_ms_ = 0;
   }
 
   // Recheck before dispatch so an older button/timer action cannot overwrite a status screen.
@@ -203,19 +235,15 @@ void E1001Display::process_pending_action_() {
 
   switch (action) {
     case PendingAction::REFRESH:
-      this->perform_refresh_current_page_(false);
+      this->start_page_refresh_(false);
       break;
     case PendingAction::FULL_REFRESH:
-      this->perform_refresh_current_page_(true);
-      break;
-    case PendingAction::NEXT_PAGE:
-      this->perform_switch_page_(true);
-      break;
-    case PendingAction::PREVIOUS_PAGE:
-      this->perform_switch_page_(false);
+      this->start_page_refresh_(true);
       break;
     case PendingAction::STATUS_SCREEN:
-      this->perform_status_refresh_();
+      if (this->requested_screen_mode_() != ScreenMode::PAGE) {
+        this->start_refresh_(this->requested_screen_mode_(), true);
+      }
       break;
     case PendingAction::NONE:
       break;
@@ -232,14 +260,14 @@ void E1001Display::set_battery_percent(int16_t battery_percent) {
   if (!this->dead_battery_mode_ && this->battery_percent_ <= DEAD_BATTERY_ENTER_PERCENT) {
     ESP_LOGW(TAG, "Entering dead battery mode at %d%%", static_cast<int>(this->battery_percent_));
     this->dead_battery_mode_ = true;
-    this->pending_action_ = PendingAction::NONE;
+    this->drop_pending_();
     return;
   }
 
   if (this->dead_battery_mode_ && this->battery_percent_ >= DEAD_BATTERY_EXIT_PERCENT) {
     ESP_LOGI(TAG, "Leaving dead battery mode at %d%%", static_cast<int>(this->battery_percent_));
     this->dead_battery_mode_ = false;
-    this->pending_action_ = PendingAction::NONE;
+    this->drop_pending_();
   }
 }
 
@@ -250,6 +278,7 @@ void E1001Display::dump_config() {
     ESP_LOGCONFIG(TAG, "    %" PRIu32 ": %s (%s)", static_cast<uint32_t>(i + 1U), this->pages_[i].name.c_str(),
                   this->pages_[i].url.c_str());
   }
+  ESP_LOGCONFIG(TAG, "  Cycle Pages: %s", YESNO(this->cycle_pages_));
   static const char *const HEADER_POSITIONS[] = {"bottom", "top", "none"};
   ESP_LOGCONFIG(TAG, "  Header: %s, time format %s", HEADER_POSITIONS[static_cast<uint8_t>(this->header_position_)],
                 this->header_time_format_.c_str());
@@ -265,15 +294,14 @@ void E1001Display::dump_config() {
   LOG_UPDATE_INTERVAL(this);
 }
 
-bool E1001Display::render_current_page_(bool force_full_refresh) {
-  if (!this->panel_ready_) {
-    ESP_LOGE(TAG, "Panel setup is incomplete");
-    return false;
-  }
-  ScopedBool refresh_guard(this->refreshing_);
-  const Page &page = this->pages_[this->current_page_index_];
+void E1001Display::run_job_() {
+  this->job_ok_ = this->job_.screen == ScreenMode::PAGE ? this->render_page_() : this->render_status_screen_();
+}
+
+bool E1001Display::render_page_() {
+  const Page &page = this->pages_[this->job_.page_index];
   ESP_LOGI(TAG, "Rendering page %" PRIu32 "/%" PRIu32 ": %s",
-           static_cast<uint32_t>(this->current_page_index_ + 1U),
+           static_cast<uint32_t>(this->job_.page_index + 1U),
            static_cast<uint32_t>(this->pages_.size()), page.name.c_str());
 
   if (!this->download_png_to_frame_(page.url)) {
@@ -283,8 +311,8 @@ bool E1001Display::render_current_page_(bool force_full_refresh) {
   this->apply_header_to_frame_();
   this->apply_rotation_to_frame_();
 
-  const bool page_changed = this->displayed_page_index_ != this->current_page_index_;
-  if (this->should_do_full_refresh_for_page_(millis(), force_full_refresh || page_changed)) {
+  const bool page_changed = this->displayed_page_index_ != this->job_.page_index;
+  if (this->should_do_full_refresh_for_page_(millis(), this->job_.force_full || page_changed)) {
     return this->full_refresh_(page_changed ? "page change" : "forced or scheduled");
   }
 
@@ -306,6 +334,9 @@ bool E1001Display::render_current_page_(bool force_full_refresh) {
 }
 
 bool E1001Display::full_refresh_(const char *reason) {
+  if (this->stopping_) {
+    return false;
+  }
   ESP_LOGI(TAG, "Starting full 4-gray refresh (%s)", reason);
   Panel::PowerGuard panel_power_guard(this->panel_);
   if (!this->panel_.init_full_gray() || !this->panel_.push_gray_frame(this->current_frame_) ||
@@ -318,7 +349,7 @@ bool E1001Display::full_refresh_(const char *reason) {
   this->gray_updates_since_full_ = 0;
   this->bw_mask_.clear();
   this->last_full_refresh_ms_ = millis();
-  this->displayed_page_index_ = this->current_page_index_;
+  this->displayed_page_index_ = this->job_.page_index;
   this->copy_current_frame_to_previous_();
   return true;
 }
@@ -352,7 +383,7 @@ bool E1001Display::partial_refresh_(const std::vector<Window> &windows, size_t g
   }
   this->has_completed_update_ = true;
   this->partial_updates_since_full_++;
-  this->displayed_page_index_ = this->current_page_index_;
+  this->displayed_page_index_ = this->job_.page_index;
   this->copy_current_frame_to_previous_();
   return true;
 }
@@ -360,6 +391,9 @@ bool E1001Display::partial_refresh_(const std::vector<Window> &windows, size_t g
 // One panel pass over the windows of one kind: gray LUT for images, the
 // no-flash black/white waveform for values.
 bool E1001Display::refresh_windows_(const std::vector<Window> &windows, WindowKind kind) {
+  if (this->stopping_) {
+    return false;
+  }
   const bool gray = kind == WindowKind::IMAGE;
   Panel::PowerGuard panel_power_guard(this->panel_);
   if (!(gray ? this->panel_.init_gray_window() : this->panel_.init_partial_bw_no_flash())) {
@@ -373,31 +407,28 @@ bool E1001Display::refresh_windows_(const std::vector<Window> &windows, WindowKi
                : this->panel_.push_partial_window(this->current_frame_, window.rect))) {
       return false;
     }
+    if (this->stopping_) {
+      this->panel_.finalize_update();
+      return false;
+    }
   }
   return this->panel_.finalize_update();
 }
 
 bool E1001Display::render_status_screen_() {
-  if (!this->panel_ready_) {
-    ESP_LOGE(TAG, "Panel setup is incomplete");
-    return false;
-  }
-
-  ScopedBool refresh_guard(this->refreshing_);
-  const ScreenMode mode = this->requested_screen_mode_();
+  const bool dead_battery = this->job_.screen == ScreenMode::DEAD_BATTERY;
   this->current_frame_.clear_white();
-  if (mode == ScreenMode::DEAD_BATTERY) {
+  if (dead_battery) {
     draw_dead_battery_screen(this->current_frame_);
   } else {
     draw_sleep_screen(this->current_frame_);
   }
   this->apply_rotation_to_frame_();
 
-  ESP_LOGI(TAG, "Displaying %s screen", mode == ScreenMode::DEAD_BATTERY ? "dead battery" : "sleep");
+  ESP_LOGI(TAG, "Displaying %s screen", dead_battery ? "dead battery" : "sleep");
   if (!this->full_refresh_("status screen")) {
     return false;
   }
-  this->displayed_screen_mode_ = mode;
   this->displayed_page_index_ = NO_PAGE;
   return true;
 }
@@ -452,9 +483,9 @@ void E1001Display::apply_header_to_frame_() {
   if (this->header_position_ == HeaderPosition::NONE || this->current_frame_.empty()) {
     return;
   }
-  const Page &page = this->pages_[this->current_page_index_];
-  const HeaderState state{time(nullptr), this->current_page_index_, this->pages_.size(), page.name,
-                          this->wifi_level_(), this->battery_percent_};
+  const Page &page = this->pages_[this->job_.page_index];
+  const HeaderState state{time(nullptr), this->job_.page_index, this->pages_.size(), page.name,
+                          this->job_.wifi_level, this->job_.battery_percent};
   draw_header(this->current_frame_, this->header_position_, this->header_time_format_, state);
 }
 

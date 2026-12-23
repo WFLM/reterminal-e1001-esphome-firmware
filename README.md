@@ -13,6 +13,7 @@ the whole screen doesn't flash on every refresh.
 - A compact status bar with the time, Wi-Fi, and battery
 - A display sleep mode (for example, at night or when no one is home)
 - A buzzer you can use in automations
+- A built-in temperature and humidity sensor
 
 ## How it works
 
@@ -133,7 +134,7 @@ step 3. Number the pages without gaps.
 ## Updating
 
 In `e1001.yaml`, change the version at the end of the `packages:` line (for
-example, `@1.0.1`) to the
+example, `@1.1.0`) to the
 [latest release](https://github.com/WFLM/reterminal-e1001-esphome-firmware/tags)
 and reinstall the firmware.
 
@@ -153,6 +154,7 @@ reterminal_e1001:
 | Option | Default | What it does |
 |--------|---------|--------------|
 | `pages` | required | The pages to show: a `url` and an optional `name` for each. |
+| `cycle_pages` | `true` | After the last page, go back to the first. With `false`, the buttons stop at the first and last page. |
 | `header` | `bottom` | Where the status bar goes: `bottom`, `top`, or `none`. |
 | `header_time_format` | `%H:%M` | Clock format. For a 12-hour clock, use `"%I:%M %p"`. |
 | `rotation_deg` | `0` | Set to `180` if the device is mounted upside down. |
@@ -178,9 +180,12 @@ The device adds these entities:
 
 - **Display Sleep Mode**: a switch that puts the display to sleep
 - **Beep**: a button that plays a short beep
+- **LED**: the small green light on the back, next to the USB port
+- **Temperature** and **Humidity**: the built-in sensor, updated every minute
 - **Battery Level** and **Battery Voltage**: sensors updated every minute
 - **Green Button**, **Right Button**, and **Left Button**: the device buttons,
   usable in automations
+- **WiFi RSSI**, **IP Address**, and **Firmware**: diagnostics
 
 ### Beep
 
@@ -203,9 +208,6 @@ actions:
     target:
       entity_id: button.e1001_beep
 ```
-
-If the screen is refreshing, the beep plays right after it finishes. Several
-beeps sent during a refresh may merge into one.
 
 Buzzer model and pins: [docs/hardware.md](docs/hardware.md).
 
@@ -238,8 +240,8 @@ redrawn when you switch pages or press the green button, or when a lot changes
 at once. The exact rules are in
 [docs/configuration.md](docs/configuration.md#how-a-change-is-refreshed).
 
-While the screen is refreshing, the device buttons and Home Assistant commands
-may be delayed by a few seconds.
+If you press a button while the screen is refreshing, it takes effect right
+after that.
 
 ### Tips for a good-looking dashboard
 

@@ -7,6 +7,7 @@
   - Golden tests replay fixed scenarios and compare every byte sent to the
     panel with traces in `tests/host/golden/`.
   - Unit tests cover the modules.
+  - `thread_test` runs refreshes in a real thread under ThreadSanitizer.
   - After an intentional change of panel output, re-record the traces with
     `build/host/golden_test --write tests/host/golden` and review the diff.
 - Firmware build in Docker: `tests/ci/compile.sh 2026.11.1` (or `latest`).
@@ -19,6 +20,7 @@ The component lives in `components/reterminal_e1001/`:
 | File | Responsibility |
 |------|----------------|
 | `e1001_display` | component and update flow |
+| `worker` | the background task that refreshes the display |
 | `panel` | UC8179 driver |
 | `gray_lut.h` | the waveform for gray windows |
 | `frame` | pixels and gray conversions |

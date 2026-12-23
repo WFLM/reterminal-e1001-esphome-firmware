@@ -25,4 +25,5 @@ install the firmware.
 | `Starting full 4-gray refresh (…)` | A full refresh, with the reason: `page change` (also at boot), `forced or scheduled`, `changes too large`, `image change, no gray window update left`, or `status screen`. |
 | `Full refresh: … (limit …)` / `Full refresh: … changed tiles` | The detail behind `changes too large`: too many windows, too large an area, too many images, or too much changed at once. |
 | Every change flashes the whole screen | The page background is not pure white (raise the renderer's `WHITE_LEVEL` or use a white theme), many images change at once, or `partial_gray_updates: 0`. The `Window …` lines show how each window was judged. |
+| `Not enough memory for the display task` | Your own additions to the config use too much memory; the display stays off. |
 | `Timed out while waiting for panel idle during …` | The panel did not respond; the update is retried on the next minute. |

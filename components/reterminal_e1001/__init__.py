@@ -11,6 +11,7 @@ DEPENDENCIES = ["spi"]
 AUTO_LOAD = ["spi"]
 
 CONF_PAGES = "pages"
+CONF_CYCLE_PAGES = "cycle_pages"
 CONF_HEADER = "header"
 CONF_HEADER_TIME_FORMAT = "header_time_format"
 CONF_IMAGE_GRAY_LIMIT = "image_gray_limit"
@@ -36,7 +37,8 @@ def plain_http_url(value):
         raise cv.Invalid("Only plain http:// URLs are supported")
     try:
         parts = urlsplit(value)
-        valid = bool(parts.hostname) and parts.port != 0
+        # `port` is None both without a port and after a bare colon ("http://host:/1").
+        valid = bool(parts.hostname) and parts.port != 0 and not parts.netloc.endswith(":")
     except ValueError:  # a port that is not a number up to 65535
         valid = False
     if not valid:
@@ -56,6 +58,7 @@ CONFIG_SCHEMA = (
         {
             cv.GenerateID(): cv.declare_id(E1001Display),
             cv.Required(CONF_PAGES): cv.All(cv.ensure_list(PAGE_SCHEMA), cv.Length(min=1)),
+            cv.Optional(CONF_CYCLE_PAGES, default=True): cv.boolean,
             cv.Optional(CONF_HEADER, default="bottom"): cv.enum(HEADER_POSITIONS, lower=True),
             cv.Optional(CONF_HEADER_TIME_FORMAT, default="%H:%M"): cv.string_strict,
             cv.Optional(CONF_IMAGE_GRAY_LIMIT, default=75): cv.int_range(min=1, max=100),
@@ -83,6 +86,7 @@ async def to_code(config):
 
     for index, page in enumerate(config[CONF_PAGES]):
         cg.add(var.add_page(page.get(CONF_NAME, f"Page {index + 1}"), page[CONF_URL]))
+    cg.add(var.set_cycle_pages(config[CONF_CYCLE_PAGES]))
     cg.add(var.set_header_position(config[CONF_HEADER]))
     cg.add(var.set_header_time_format(config[CONF_HEADER_TIME_FORMAT]))
     cg.add(var.set_image_gray_limit(config[CONF_IMAGE_GRAY_LIMIT]))

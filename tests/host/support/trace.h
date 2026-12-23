@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <ctime>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,9 @@ extern time_t epoch_base;
 
 uint32_t now_ms();
 void advance_ms(uint32_t ms);
+// Run `action` once, inside the delay() that brings the clock to `ms`.
+void at_ms(uint32_t ms, std::function<void()> action);
+void run_due_action();
 
 // BUSY reads with index >= n (counted from the last reset()) return "busy"
 // until busy_release(); other reads return busy_level.

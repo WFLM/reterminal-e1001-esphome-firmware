@@ -27,7 +27,6 @@
 
 #include "gray_lut.h"
 
-#include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
@@ -235,7 +234,6 @@ bool Panel::wait_until_idle_(const char *stage) {
       ESP_LOGE(TAG, "Timed out while waiting for panel idle during %s", stage);
       return false;
     }
-    App.feed_wdt();
     delay(10);
   }
   return true;
@@ -262,10 +260,6 @@ void Panel::send_plane_(const Frame &frame, const Rect &rect, GrayPlane plane) {
   for (uint32_t y = rect.y0; y <= rect.y1; ++y) {
     build_gray_plane_window_row(frame, static_cast<uint16_t>(y), rect.x0, rect.x1, plane, this->plane_row_);
     this->data_(this->plane_row_.data(), this->plane_row_.size());
-    App.feed_wdt();
-    if ((y & 0x0FU) == 0U) {
-      delay(0);
-    }
   }
 }
 

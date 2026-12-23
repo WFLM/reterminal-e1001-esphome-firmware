@@ -16,9 +16,15 @@ endif()
 
 set(REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(COMPONENT_DIR ${REPO_ROOT}/components/reterminal_e1001)
-set(SANITIZE -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
-# Vendored C code (pngle, miniz) has benign UB (int shifts, unaligned loads): ASan only.
-set(SANITIZE_VENDORED -fsanitize=address -fno-omit-frame-pointer)
+option(E1001_TSAN "Build only thread_test, with ThreadSanitizer (it cannot be combined with ASan)" OFF)
+if(E1001_TSAN)
+  set(SANITIZE -fsanitize=thread -fno-omit-frame-pointer)
+  set(SANITIZE_VENDORED ${SANITIZE})
+else()
+  set(SANITIZE -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+  # Vendored C code (pngle, miniz) has benign UB (int shifts, unaligned loads): ASan only.
+  set(SANITIZE_VENDORED -fsanitize=address -fno-omit-frame-pointer)
+endif()
 set(WRAP -Wl,--wrap=time -Wl,--wrap=setenv)
 find_package(Threads REQUIRED)
 
@@ -52,6 +58,14 @@ function(e1001_test_executable name)
 endfunction()
 
 enable_testing()
+
+if(E1001_TSAN)
+  e1001_test_executable(thread_test thread_test.cpp)
+  target_link_libraries(thread_test PRIVATE e1001_host)
+  # setarch -R: older ThreadSanitizer runtimes fail with the address randomization of newer kernels.
+  add_test(NAME thread_test COMMAND setarch -R $<TARGET_FILE:thread_test> WORKING_DIRECTORY ${REPO_ROOT})
+  return()
+endif()
 
 file(GLOB UNIT_SOURCES CONFIGURE_DEPENDS unit/*.cpp)
 e1001_test_executable(unit_tests ${UNIT_SOURCES} support/check_main.cpp)

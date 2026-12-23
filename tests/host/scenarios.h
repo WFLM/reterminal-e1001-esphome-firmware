@@ -12,6 +12,7 @@
 
 #include "e1001_display.h"
 #include "fixture_server.h"
+#include "host_worker.h"
 #include "trace.h"
 
 using Impl = esphome::reterminal_e1001::E1001Display;
@@ -25,14 +26,24 @@ template<class T> struct Probe : T {
   using T::current_page_index_;
   using T::displayed_screen_mode_;
   using T::pending_action_;
-  using T::refreshing_;
+  using T::target_page_index_;
+  using T::worker_;
 
   bool asleep() const { return this->displayed_screen_mode_ == ScreenMode::SLEEP; }
   bool empty_battery() const { return this->displayed_screen_mode_ == ScreenMode::DEAD_BATTERY; }
   bool page() const { return this->displayed_screen_mode_ == ScreenMode::PAGE; }
-  void stale_button() { this->pending_action_ = PendingAction::NEXT_PAGE; }
+  void stale_button() {
+    this->target_page_index_ = 1;
+    this->pending_action_ = PendingAction::REFRESH;
+  }
   void stale_timer() { this->pending_action_ = PendingAction::FULL_REFRESH; }
-  void busy(bool value) { this->refreshing_ = value; }
+  // busy(true): a refresh started from now on stays unfinished until busy(false).
+  void busy(bool value) {
+    fake::worker_mode = value ? fake::WorkerMode::HELD : fake::WorkerMode::INLINE;
+    if (!value) {
+      this->worker_.run_held();
+    }
+  }
   size_t page_index() const { return this->current_page_index_; }
 };
 

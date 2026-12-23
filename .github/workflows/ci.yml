@@ -50,10 +50,12 @@ jobs:
         run: |
           if tests/ci/compile.sh "${{ matrix.esphome }}" config https_page.yaml > config.log 2>&1; then cat config.log; exit 1; fi
           grep -F "Only plain http:// URLs are supported" config.log || { cat config.log; exit 1; }
-      - name: A page URL without a host fails validation
+      - name: A page URL without a host or with an empty port fails validation
         run: |
-          if tests/ci/compile.sh "${{ matrix.esphome }}" config no_host_page.yaml > config.log 2>&1; then cat config.log; exit 1; fi
-          grep -F "The page URL needs a host and a valid port" config.log || { cat config.log; exit 1; }
+          for file in no_host_page.yaml empty_port_page.yaml; do
+            if tests/ci/compile.sh "${{ matrix.esphome }}" config "$file" > config.log 2>&1; then cat config.log; exit 1; fi
+            grep -F "The page URL needs a host and a valid port" config.log || { cat config.log; exit 1; }
+          done
 
   release-refs:
     if: startsWith(github.ref, 'refs/tags/')

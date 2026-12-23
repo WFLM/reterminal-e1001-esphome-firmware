@@ -1,5 +1,5 @@
 #pragma once
-// The only way hardware-free modules reach ESPHome: logging, watchdog, yield.
+// The only way hardware-free modules reach ESPHome: logging.
 // Host builds (RETERMINAL_E1001_HOST_TEST) log to stderr when E1001_HOST_LOG=1.
 
 #ifdef RETERMINAL_E1001_HOST_TEST
@@ -29,9 +29,6 @@ __attribute__((format(printf, 3, 4))) inline void host_log(char level, const cha
   std::fputc('\n', stderr);
 }
 
-inline void feed_watchdog() {}
-inline void yield_now() {}
-
 }  // namespace platform
 }  // namespace reterminal_e1001
 }  // namespace esphome
@@ -43,20 +40,7 @@ inline void yield_now() {}
 
 #else
 
-#include "esphome/core/application.h"
-#include "esphome/core/hal.h"
 #include "esphome/core/log.h"
-
-namespace esphome {
-namespace reterminal_e1001 {
-namespace platform {
-
-inline void feed_watchdog() { App.feed_wdt(); }
-inline void yield_now() { delay(0); }
-
-}  // namespace platform
-}  // namespace reterminal_e1001
-}  // namespace esphome
 
 #define E1001_LOGE ESP_LOGE
 #define E1001_LOGW ESP_LOGW

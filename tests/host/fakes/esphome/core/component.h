@@ -13,6 +13,8 @@ class Component {
   virtual void setup() {}
   virtual void loop() {}
   virtual void dump_config() {}
+  virtual void on_shutdown() {}
+  virtual void on_safe_shutdown() {}
   virtual float get_setup_priority() const { return 0.0f; }
   bool is_failed() const { return this->failed_; }
   void mark_failed() { this->failed_ = true; }

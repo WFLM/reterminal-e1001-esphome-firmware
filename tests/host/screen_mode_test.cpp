@@ -162,7 +162,7 @@ void block_5() {
   d.setup();
   d.busy(true); d.set_sleep_mode(true); d.loop(); EXPECT(count().status_refreshes == 0);
   d.busy(false); d.loop(); EXPECT(d.asleep() && count().status_refreshes == 1);
-  report(before, "status transitions wait for an ongoing refresh");
+  report(before, "a status screen counts as shown only when its refresh is done");
 }
 
 // With rotation 180 the panel gets the upright picture turned as a whole,
@@ -190,22 +190,315 @@ void rotation_turns_everything() {
   report(before, "rotation 180 turns the page, the header and the status screens");
 }
 
-// A refresh blocks the main loop, so it must not start while the buzzer sounds.
-void refresh_waits_for_hold() {
+// The refresh runs in the background: loop() returns at once, and what happens
+// meanwhile is handled when the refresh is done.
+void loop_runs_during_refresh() {
   const int before = failures;
   Harness h;
   auto &d = h.display;
   d.setup();
-  d.hold_refresh(150);
-  d.update(); d.loop();
+  d.busy(true); d.update();
+  for (int i = 0; i < 100; ++i) d.loop();
   EXPECT(count().png_requests == 0);
-  fake::advance_ms(149); d.loop();
-  EXPECT(count().png_requests == 0);
-  fake::advance_ms(1); d.loop();
-  EXPECT(d.page() && count().png_requests == 1);
-  d.update(); d.loop();
+  d.next_page();
+  for (int i = 0; i < 100; ++i) d.loop();
+  EXPECT(d.page_index() == 0);
+  d.busy(false); d.loop();
+  EXPECT(count().png_requests == 1 && d.page_index() == 0);
+  d.loop();
+  EXPECT(count().png_requests == 2 && d.page_index() == 1);
+  d.loop();
   EXPECT(count().png_requests == 2);
-  report(before, "a held refresh starts when the hold ends");
+  report(before, "the loop keeps running during a refresh, a button press waits for its end");
+}
+
+void screen_changes_during_refresh() {
+  const int before = failures;
+  {
+    Harness h;
+    auto &d = h.display;
+    d.setup();
+    d.busy(true); d.update(); d.loop();
+    d.set_sleep_mode(true); d.loop();
+    d.busy(false); d.loop();
+    EXPECT(d.page() && count().status_refreshes == 0);
+    d.loop();
+    EXPECT(d.asleep() && count().status_refreshes == 1);
+  }
+  {
+    Harness h;
+    auto &d = h.display;
+    d.setup();
+    d.busy(true); d.set_sleep_mode(true); d.loop();
+    d.set_sleep_mode(false); d.loop();
+    d.busy(false); d.loop();
+    EXPECT(d.asleep());
+    d.loop();
+    EXPECT(d.page() && count().status_refreshes == 1 && count().page_full_refreshes == 1);
+  }
+  {
+    // Nothing but the new battery level tells the display what to do next.
+    Harness h;
+    auto &d = h.display;
+    d.setup();
+    d.busy(true); d.update(); d.loop();
+    d.set_battery_percent(1);
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.empty_battery() && count().status_refreshes == 1);
+    d.set_battery_percent(-1); d.loop();
+    EXPECT(d.empty_battery() && count().status_refreshes == 1);
+  }
+  {
+    Harness h;
+    auto &d = h.display;
+    d.setup();
+    h.battery(1); d.busy(true); d.loop();
+    d.set_battery_percent(50);
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page() && count().status_refreshes == 1 && count().page_full_refreshes == 1);
+  }
+  report(before, "sleep and battery changes during a refresh are applied after it");
+}
+
+// The timer fires every minute, so it often meets a waiting button press.
+void timer_keeps_waiting_buttons() {
+  const int before = failures;
+  {
+    Harness h;
+    auto &d = h.display;
+    h.boot();
+    d.busy(true); h.tick(60);
+    d.next_page(); d.update(); d.full_refresh_current_page();
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page_index() == 1 && count().page_full_refreshes == 2);
+  }
+  {
+    Harness h;
+    auto &d = h.display;
+    h.boot();
+    d.busy(true); h.tick(60);
+    d.full_refresh_current_page(); d.update();
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page_index() == 0 && count().page_full_refreshes == 2);
+  }
+  {
+    Harness h;  // the button wakes up on the other page
+    auto &d = h.display;
+    d.setup();
+    d.busy(true); d.set_sleep_mode(true); d.loop();
+    d.set_sleep_mode(false); d.next_page(); d.update();
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page() && d.page_index() == 1 && count().page_full_refreshes == 1);
+  }
+  report(before, "the minute timer does not replace a waiting button press");
+}
+
+// With cycle_pages off, the buttons stop at the first and the last page.
+void pages_end_without_cycling() {
+  const int before = failures;
+  Harness h;
+  auto &d = h.display;
+  d.set_cycle_pages(false);
+  h.boot();
+  d.previous_page(); d.loop();
+  EXPECT(d.page_index() == 0 && count().png_requests == 1);
+  d.next_page(); d.loop();
+  EXPECT(d.page_index() == 1 && count().png_requests == 2);
+  d.next_page(); d.loop();
+  EXPECT(d.page_index() == 1 && count().png_requests == 2);
+  // A press that leads nowhere leaves a waiting green button alone.
+  d.full_refresh_current_page(); d.next_page(); d.loop();
+  EXPECT(d.page_index() == 1 && count().page_full_refreshes == 3);
+  d.previous_page(); d.loop();
+  EXPECT(d.page_index() == 0 && count().png_requests == 4);
+  report(before, "without cycle_pages the buttons stop at the first and last page");
+}
+
+// Every press during a refresh counts, not just the last one.
+void presses_during_refresh_add_up() {
+  const int before = failures;
+  {
+    Harness h;  // there and back
+    auto &d = h.display;
+    d.set_cycle_pages(false);
+    h.boot();
+    d.busy(true); h.tick(60);
+    d.next_page(); d.previous_page();
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page_index() == 0 && count().page_full_refreshes == 1);
+    // The end of the list is counted from the waiting page as well.
+    d.busy(true); h.tick(60);
+    d.next_page(); d.next_page(); d.previous_page();
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page_index() == 0 && count().page_full_refreshes == 1);
+  }
+  {
+    Harness h;
+    auto &d = h.display;
+    d.add_page("three", h.server.base_url() + "/two.png");
+    h.boot();
+    d.busy(true); h.tick(60);
+    d.next_page(); d.next_page();
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page_index() == 2 && count().page_full_refreshes == 2);
+  }
+  {
+    Harness h;  // a waiting green button survives the round trip
+    auto &d = h.display;
+    h.boot();
+    d.busy(true); h.tick(60);
+    d.full_refresh_current_page(); d.next_page(); d.previous_page();
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page_index() == 0 && count().page_full_refreshes == 2);
+  }
+  {
+    Harness h;  // going to sleep drops a waiting press
+    auto &d = h.display;
+    h.boot();
+    d.busy(true); h.tick(60);
+    d.next_page(); d.set_sleep_mode(true); d.set_sleep_mode(false);
+    d.busy(false); d.loop(); d.loop();
+    EXPECT(d.page() && d.page_index() == 0);
+  }
+  report(before, "every button press during a refresh counts");
+}
+
+// A full refresh flashes the whole screen, so waking up must not do it twice.
+void timer_during_wake_up() {
+  const int before = failures;
+  for (const bool sleep : {true, false}) {
+    Harness h;
+    auto &d = h.display;
+    d.setup();
+    if (sleep) d.set_sleep_mode(true); else h.battery(1);
+    d.loop();
+    EXPECT(!d.page());
+    d.busy(true);
+    if (sleep) d.set_sleep_mode(false); else h.battery(50);
+    d.loop();
+    d.refresh_battery_state(); d.update();
+    d.busy(false); d.loop(); d.loop(); d.loop();
+    EXPECT(d.page() && count().page_full_refreshes == 1);
+    EXPECT(count().png_requests == 2);
+  }
+  report(before, "the minute timer does not repeat the full refresh of a wake-up");
+}
+
+// App.reboot() (Home Assistant or Wi-Fi lost for too long) calls on_shutdown()
+// only; App.safe_reboot() (OTA, restart button) calls on_safe_shutdown() first.
+void reboot(esphome::Component &component, bool safe) {
+  if (safe) {
+    component.on_safe_shutdown();
+  }
+  component.on_shutdown();
+}
+
+size_t count_lines(const std::string &wanted) {
+  size_t n = 0;
+  for (const std::string &line : trace::lines()) {
+    n += line == wanted ? 1U : 0U;
+  }
+  return n;
+}
+
+// A reboot in the middle of a refresh would leave the panel under voltage.
+void reboot_waits_for_refresh() {
+  const int before = failures;
+  for (const bool safe : {true, false}) {
+    {
+      Harness h;
+      h.display.setup();
+      reboot(h.display, safe);
+      EXPECT(fake::now_ms() == 0);
+    }
+    {
+      Harness h;
+      auto &d = h.display;
+      d.setup();
+      d.busy(true); d.update(); d.loop();
+      fake::at_ms(12000, [&d] { d.worker_.run_held(); });
+      reboot(d, safe);
+      EXPECT(!d.worker_.busy() && fake::now_ms() >= 12000 && fake::now_ms() < 13000);
+    }
+    {
+      Harness h;  // a refresh that never ends must not block the reboot
+      auto &d = h.display;
+      d.setup();
+      d.busy(true); d.update(); d.loop();
+      reboot(d, safe);
+      EXPECT(d.worker_.busy() && fake::now_ms() >= 25000 && fake::now_ms() < 31000);
+      d.busy(false);
+    }
+  }
+  report(before, "every kind of reboot waits for the refresh, but not forever");
+}
+
+// Once a reboot is due, the refresh ends at the next point where the panel can
+// be powered off.
+void reboot_cuts_refresh_short() {
+  const int before = failures;
+  // Still downloading, before a full or a partial refresh: the panel stays off.
+  for (const bool partial : {false, true}) {
+    Harness h;
+    auto &d = h.display;
+    if (partial) h.boot(); else d.setup();
+    h.serve_page("/one.png", "one_b.png");
+    const size_t powered_on = count_lines("C 04");
+    d.busy(true); d.update(); d.loop();
+    reboot(d, false);
+    d.busy(false);
+    EXPECT(count().png_requests == (partial ? 2 : 1) && count_lines("C 04") == powered_on);
+  }
+  // During the first window: no other window (one_b), no black/white pass (one_f).
+  for (const char *fixture : {"one_b.png", "one_f.png"}) {
+    Harness h;
+    auto &d = h.display;
+    h.boot();
+    EXPECT(count_lines("C 04") == 1 && count_lines("C 12") == 1);
+    h.serve_page("/one.png", fixture);
+    fake::at_ms(fake::now_ms() + 200, [&d] { reboot(d, false); });
+    d.update(); d.loop();
+    EXPECT(count_lines("C 04") == 2 && count_lines("C 12") == 2);
+    EXPECT(count_lines("C 02") == 2 && count_lines("C 07") == 2 && trace::lines().back() == "D a5");
+  }
+  report(before, "a reboot starts no further window and does not power the panel on");
+}
+
+void no_memory_for_worker() {
+  const int before = failures;
+  Harness h;
+  auto &d = h.display;
+  fake::worker_setup_ok = false;
+  d.setup();
+  EXPECT(d.is_failed());
+  d.update(); d.loop();
+  EXPECT(count().png_requests == 0);
+  report(before, "without its task the component is marked failed");
+}
+
+// The panel makers advise a refresh at least every 24 hours.
+void status_screen_is_redrawn_daily() {
+  const int before = failures;
+  for (const bool sleep : {true, false}) {
+    Harness h;
+    auto &d = h.display;
+    d.setup();
+    if (sleep) d.set_sleep_mode(true); else h.battery(1);
+    d.loop();
+    EXPECT(count().status_refreshes == 1);
+    for (int minute = 1; minute < 24 * 60; ++minute) h.tick(60);
+    EXPECT(count().status_refreshes == 1);
+    h.panel_ok(false); h.tick(60);
+    h.panel_ok(true); d.loop();
+    const size_t after_failure = count().status_refreshes;
+    h.tick(60);
+    EXPECT(count().status_refreshes == after_failure + 1);
+    for (int minute = 1; minute < 23 * 60; ++minute) h.tick(60);
+    EXPECT(count().status_refreshes == after_failure + 1);
+    EXPECT(sleep ? d.asleep() : d.empty_battery());
+    EXPECT(count().png_requests == 0);
+  }
+  report(before, "a status screen is redrawn once a day");
 }
 
 }  // namespace
@@ -219,7 +512,16 @@ int main() {
   block_4();
   block_5();
   rotation_turns_everything();
-  refresh_waits_for_hold();
+  loop_runs_during_refresh();
+  screen_changes_during_refresh();
+  timer_keeps_waiting_buttons();
+  pages_end_without_cycling();
+  presses_during_refresh_add_up();
+  timer_during_wake_up();
+  reboot_waits_for_refresh();
+  reboot_cuts_refresh_short();
+  no_memory_for_worker();
+  status_screen_is_redrawn_daily();
   if (failures != 0) {
     std::cerr << failures << " expectation(s) failed\n";
     return EXIT_FAILURE;

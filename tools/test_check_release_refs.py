@@ -39,6 +39,13 @@ class CheckReleaseRefsTest(unittest.TestCase):
         self.write("README.md", f"Use `{REPO}/packages/e1001.yaml@1.0.0` in your config.\n")
         self.assertEqual(check_release_refs.check("1.0.0", self.root), 0)
 
+    def test_firmware_version_must_match_too(self):
+        ref = f"  component_source: {REPO}@1.0.0\n"
+        self.write("packages/e1001.yaml", f"  firmware_version: 1.0.0-dev\n{ref}")
+        self.assertEqual(check_release_refs.check("1.0.0", self.root), 1)
+        self.write("packages/e1001.yaml", f'  firmware_version: "1.0.0"\n{ref}')
+        self.assertEqual(check_release_refs.check("1.0.0", self.root), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

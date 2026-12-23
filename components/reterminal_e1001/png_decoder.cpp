@@ -58,10 +58,6 @@ void pngle_draw_callback(
     for (uint32_t dx = 0; dx < w; ++dx) {
       ctx->frame->set(static_cast<uint16_t>(x + dx), static_cast<uint16_t>(y + dy), gray2);
       ctx->pixels_written++;
-      if ((ctx->pixels_written & 0x03FFU) == 0U) {
-        platform::feed_watchdog();
-        platform::yield_now();
-      }
     }
   }
 }
@@ -106,10 +102,6 @@ PngStatus decode_png(const std::vector<uint8_t> &body, Frame &frame) {
     }
 
     offset += static_cast<size_t>(consumed);
-    platform::feed_watchdog();
-    if ((offset & 0x0FFFU) == 0U) {
-      platform::yield_now();
-    }
   }
 
   pngle_destroy(pngle);

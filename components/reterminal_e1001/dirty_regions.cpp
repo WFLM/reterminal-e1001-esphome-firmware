@@ -85,10 +85,6 @@ std::vector<uint8_t> changed_tiles(const Frame &previous, const Frame &current, 
         ++count;
       }
     }
-    platform::feed_watchdog();
-    if ((y & 0x0FU) == 0U) {
-      platform::yield_now();
-    }
   }
   return changed;
 }

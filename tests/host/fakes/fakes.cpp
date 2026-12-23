@@ -65,6 +65,7 @@ void delay(uint32_t ms) {
     trace::add("DELAY " + std::to_string(ms));
   }
   fake::advance_ms(ms);
+  fake::run_due_action();
 }
 
 void fake_log(char level, const char *tag, const char *format, ...) {

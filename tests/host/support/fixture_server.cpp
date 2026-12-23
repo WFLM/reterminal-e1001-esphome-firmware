@@ -77,11 +77,11 @@ void FixtureServer::stop() {
   }
   this->running_ = false;
   ::shutdown(this->listen_fd_, SHUT_RDWR);
+  if (this->thread_.joinable()) {
+    this->thread_.join();  // before the socket goes: the thread still reads listen_fd_
+  }
   ::close(this->listen_fd_);
   this->listen_fd_ = -1;
-  if (this->thread_.joinable()) {
-    this->thread_.join();
-  }
 }
 
 std::string FixtureServer::base_url() const { return "http://127.0.0.1:" + std::to_string(this->port_); }

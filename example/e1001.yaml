@@ -11,7 +11,7 @@ esphome:
   friendly_name: ${friendly_name}
 
 packages:
-  e1001: github://WFLM/reterminal-e1001-esphome-firmware/packages/e1001.yaml@1.0.1
+  e1001: github://WFLM/reterminal-e1001-esphome-firmware/packages/e1001.yaml@1.1.0
 
 # One entry per renderer page (plain http://, 800x480 PNG); see README "Quick start".
 reterminal_e1001:

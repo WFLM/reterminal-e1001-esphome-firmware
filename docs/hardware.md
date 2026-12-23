@@ -17,6 +17,13 @@ reference and for adapting the config.
 | Battery voltage | GPIO1 | ADC, 12 dB attenuation, behind a 1:2 divider (the reading is multiplied by 2) |
 | Battery measurement enable | GPIO21 | switched on for ~100 ms around each measurement |
 | Buzzer | GPIO45 | MLT-8530, a passive magnetic buzzer (resonance 2.7 kHz, rated at least 80 dB at 10 cm); driven by LEDC at 2.7 kHz. A strapping pin, so the warning is silenced |
+| Green LED | GPIO6 | inverted; on the edge of the back, between the power switch and the USB-C port. The red charge LED is not controlled by the firmware |
+| I2C SDA | GPIO19 | SHT4x temperature and humidity sensor; also on the expansion header |
+| I2C SCL | GPIO20 | same bus |
+| Serial log | UART0 | the USB-C port, through a USB-to-UART chip |
+
+ESPHome warns that GPIO19 and GPIO20 belong to the USB-Serial-JTAG interface. The
+E1001 does not use that interface, so the warning is harmless.
 
 Board: ESP32-S3 (`esp32-s3-devkitc-1`, Arduino framework) with octal PSRAM at
 80 MHz. The two 800×480 frames (the current one and the one on the panel, 96 KB
